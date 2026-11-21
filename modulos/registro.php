@@ -12,6 +12,12 @@
                     <?php if(isset($_GET['error']) && $_GET['error'] == 'correo'): ?>
                         <div class="alert alert-danger"><i class="bi bi-exclamation-octagon"></i> Ese correo ya está registrado. Intenta con otro.</div>
                     <?php endif; ?>
+                    <?php if(isset($_GET['error']) && $_GET['error'] == 'password'): ?>
+                        <div class="alert alert-danger"><i class="bi bi-exclamation-octagon"></i> La contraseña debe tener al menos 8 caracteres.</div>
+                    <?php endif; ?>
+                    <?php if(isset($_GET['error']) && $_GET['error'] == 'datos'): ?>
+                        <div class="alert alert-danger"><i class="bi bi-exclamation-octagon"></i> Revisa que el nombre y el correo sean válidos.</div>
+                    <?php endif; ?>
                     
                     <form action="../acciones/procesar_registro.php" method="POST">
                         <div class="mb-3">
@@ -24,7 +30,8 @@
                         </div>
                         <div class="mb-4">
                             <label class="form-label text-muted fw-bold">Contraseña</label>
-                            <input type="password" name="password" class="form-control form-control-lg bg-light" placeholder="Crea una contraseña segura" required>
+                            <input type="password" name="password" class="form-control form-control-lg bg-light" placeholder="Mínimo 8 caracteres" minlength="8" required>
+                            <div class="form-text">Debe tener al menos 8 caracteres.</div>
                         </div>
                         <button type="submit" class="btn btn-primary btn-lg w-100 mb-3">Registrarme</button>
                         <div class="text-center">

@@ -1,5 +1,5 @@
 <?php 
-include '../includes/header.php'; 
+session_start();
 include '../config/conexion.php';
 
 if (!isset($_SESSION['id_usuario'])) {
@@ -7,14 +7,19 @@ if (!isset($_SESSION['id_usuario'])) {
     exit();
 }
 
-$id_usuario = $_SESSION['id_usuario'];
+include '../includes/header.php'; 
+
+$id_usuario = (int)$_SESSION['id_usuario'];
 $query_genero = $conexion->query("SELECT l.genero FROM libros l JOIN favoritos f ON l.id_libro = f.id_libro WHERE f.id_usuario = $id_usuario GROUP BY l.genero ORDER BY COUNT(*) DESC LIMIT 1");
 
 $genero_favorito = "";
 if ($query_genero->num_rows > 0) {
     $row = $query_genero->fetch_assoc();
     $genero_favorito = $row['genero'];
-    $sugerencias = $conexion->query("SELECT * FROM libros WHERE genero = '$genero_favorito' AND id_libro NOT IN (SELECT id_libro FROM favoritos WHERE id_usuario = $id_usuario) LIMIT 4");
+    $stmt_sug = $conexion->prepare("SELECT * FROM libros WHERE genero = ? AND id_libro NOT IN (SELECT id_libro FROM favoritos WHERE id_usuario = ?) LIMIT 4");
+    $stmt_sug->bind_param("si", $genero_favorito, $id_usuario);
+    $stmt_sug->execute();
+    $sugerencias = $stmt_sug->get_result();
 }
 ?>
 
@@ -35,7 +40,9 @@ if ($query_genero->num_rows > 0) {
                         <?php 
                             $portada = !empty($libro['imagen_portada']) ? $libro['imagen_portada'] : 'https://via.placeholder.com/300x450/e0e0e0/6f42c1?text=Sin+Portada'; 
                         ?>
-                        <img src="<?= htmlspecialchars($portada) ?>" class="card-img-top" alt="Portada de <?= htmlspecialchars($libro['titulo']) ?>" style="height: 350px; object-fit: cover; border-bottom: 1px solid #f0f0f0;">
+                        <a href="detalle_libro.php?id=<?= (int)$libro['id_libro'] ?>" title="Ver detalle de <?= htmlspecialchars($libro['titulo']) ?>">
+                            <img src="<?= htmlspecialchars($portada) ?>" class="card-img-top" alt="Portada de <?= htmlspecialchars($libro['titulo']) ?>" style="height: 350px; object-fit: cover; border-bottom: 1px solid #f0f0f0;">
+                        </a>
 
                         <div class="card-body d-flex flex-column text-center p-3">
                             <h5 class="card-title fw-bold text-dark mb-1" style="font-family: 'Playfair Display', serif; font-size: 1.1rem;">

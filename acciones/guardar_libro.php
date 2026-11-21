@@ -3,24 +3,25 @@ include '../config/conexion.php';
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     // Recibir los datos del formulario
-    $isbn = $conexion->real_escape_string($_POST['isbn']);
-    $titulo = $conexion->real_escape_string($_POST['titulo']);
-    $autor = $conexion->real_escape_string($_POST['autor']);
-    $editorial = $conexion->real_escape_string($_POST['editorial']);
-    $genero = $conexion->real_escape_string($_POST['genero']);
-    $precio = $_POST['precio'];
-    $existencias = $_POST['existencias'];
+    $isbn = trim($_POST['isbn'] ?? '');
+    $titulo = trim($_POST['titulo'] ?? '');
+    $autor = trim($_POST['autor'] ?? '');
+    $editorial = trim($_POST['editorial'] ?? '');
+    $genero = trim($_POST['genero'] ?? '');
+    $precio = (float)($_POST['precio'] ?? 0);
+    $existencias = (int)($_POST['existencias'] ?? 0);
 
-    // Consulta SQL para insertar el libro
-    $sql = "INSERT INTO libros (isbn, titulo, autor, editorial, genero, precio, existencias) 
-            VALUES ('$isbn', '$titulo', '$autor', '$editorial', '$genero', $precio, $existencias)";
-    
-    if ($conexion->query($sql) === TRUE) {
+    // Consulta preparada para insertar el libro (precio y existencias ya no van concatenados)
+    $stmt = $conexion->prepare("INSERT INTO libros (isbn, titulo, autor, editorial, genero, precio, existencias) VALUES (?, ?, ?, ?, ?, ?, ?)");
+    $stmt->bind_param("sssssdi", $isbn, $titulo, $autor, $editorial, $genero, $precio, $existencias);
+
+    if ($stmt->execute()) {
         // Redirigir de vuelta al panel con mensaje de éxito
         header("Location: ../modulos/panel_admin.php?msg=ok");
         exit();
     } else {
-        echo "Error al guardar el libro: " . $conexion->error;
+        error_log("Error al guardar el libro: " . $stmt->error);
+        echo "Error al guardar el libro. Revisa los datos e intenta de nuevo.";
     }
 } else {
     // Si intentan entrar directamente al archivo, regresarlos

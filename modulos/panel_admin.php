@@ -3,14 +3,18 @@ include '../config/conexion.php';
 include '../includes/header.php';
 
 // Lógica para el buscador en el panel de administrador
-$buscar_admin = isset($_GET['buscar_admin']) ? $_GET['buscar_admin'] : '';
+$buscar_admin = isset($_GET['buscar_admin']) ? trim($_GET['buscar_admin']) : '';
 
 if ($buscar_admin != '') {
-    $sql = "SELECT * FROM libros WHERE titulo LIKE '%$buscar_admin%' OR autor LIKE '%$buscar_admin%' OR isbn LIKE '%$buscar_admin%' ORDER BY id_libro DESC";
+    // Consulta preparada: el texto buscado NUNCA se concatena al SQL
+    $like = '%' . $buscar_admin . '%';
+    $stmt = $conexion->prepare("SELECT * FROM libros WHERE titulo LIKE ? OR autor LIKE ? OR isbn LIKE ? ORDER BY id_libro DESC");
+    $stmt->bind_param("sss", $like, $like, $like);
+    $stmt->execute();
+    $resultado = $stmt->get_result();
 } else {
-    $sql = "SELECT * FROM libros ORDER BY id_libro DESC";
+    $resultado = $conexion->query("SELECT * FROM libros ORDER BY id_libro DESC");
 }
-$resultado = $conexion->query($sql);
 ?>
 
 <div class="container mt-4 mb-5">

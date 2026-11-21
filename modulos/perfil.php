@@ -25,20 +25,23 @@ $datos_usuario = $resultado->fetch_assoc();
                     <?php if(isset($_GET['msg']) && $_GET['msg'] == 'actualizado'): ?>
                         <div class="alert alert-success"><i class="bi bi-check-circle"></i> Tus datos han sido actualizados correctamente.</div>
                     <?php endif; ?>
+                    <?php if(isset($_GET['error']) && $_GET['error'] == 'password'): ?>
+                        <div class="alert alert-danger"><i class="bi bi-exclamation-octagon"></i> La contraseña debe tener al menos 8 caracteres.</div>
+                    <?php endif; ?>
                     
                     <form action="../acciones/actualizar_perfil.php" method="POST">
                         <div class="mb-3">
                             <label class="form-label text-muted fw-bold">Nombre Completo</label>
-                            <input type="text" name="nombre" class="form-control form-control-lg bg-light" value="<?php echo $datos_usuario['nombre']; ?>" required>
+                            <input type="text" name="nombre" class="form-control form-control-lg bg-light" value="<?php echo htmlspecialchars($datos_usuario['nombre'], ENT_QUOTES, 'UTF-8'); ?>" required>
                         </div>
                         <div class="mb-3">
                             <label class="form-label text-muted fw-bold">Correo Electrónico (No modificable)</label>
-                            <input type="email" class="form-control form-control-lg bg-light text-muted" value="<?php echo $datos_usuario['correo']; ?>" readonly>
+                            <input type="email" class="form-control form-control-lg bg-light text-muted" value="<?php echo htmlspecialchars($datos_usuario['correo'], ENT_QUOTES, 'UTF-8'); ?>" readonly>
                         </div>
                         <div class="mb-4">
                             <label class="form-label text-muted fw-bold">Contraseña</label>
-                            <input type="password" name="password" class="form-control form-control-lg bg-light" value="<?php echo $datos_usuario['password']; ?>" required>
-                            <div class="form-text">Puedes escribir una nueva contraseña si deseas cambiarla.</div>
+                            <input type="password" name="password" class="form-control form-control-lg bg-light" value="<?php echo htmlspecialchars($datos_usuario['password'], ENT_QUOTES, 'UTF-8'); ?>" minlength="8" required>
+                            <div class="form-text">Puedes escribir una nueva contraseña si deseas cambiarla (mínimo 8 caracteres).</div>
                         </div>
                         <button type="submit" class="btn btn-primary btn-lg w-100"><i class="bi bi-save"></i> Guardar Cambios</button>
                     </form>

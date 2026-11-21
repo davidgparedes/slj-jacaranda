@@ -4,22 +4,30 @@ include '../config/conexion.php';
 
 // Verificar que venga de un formulario POST y haya sesión activa
 if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_SESSION['id_usuario'])) {
-    $id_usuario = $_SESSION['id_usuario'];
-    $nombre = $conexion->real_escape_string($_POST['nombre']);
-    $password = $conexion->real_escape_string($_POST['password']); 
+    $id_usuario = (int)$_SESSION['id_usuario'];
+    $nombre = trim($_POST['nombre'] ?? '');
+    $password = $_POST['password'] ?? '';
 
-    // Actualizar nombre y contraseña en la base de datos
-    $sql = "UPDATE usuarios SET nombre = '$nombre', password = '$password' WHERE id_usuario = $id_usuario";
-    
-    if ($conexion->query($sql) === TRUE) {
+    // Validaciones del lado del servidor
+    if ($nombre === '' || mb_strlen($password) < 8) {
+        header("Location: ../modulos/perfil.php?error=password");
+        exit();
+    }
+
+    // Actualizar nombre y contraseña (consulta preparada)
+    $stmt = $conexion->prepare("UPDATE usuarios SET nombre = ?, password = ? WHERE id_usuario = ?");
+    $stmt->bind_param("ssi", $nombre, $password, $id_usuario);
+
+    if ($stmt->execute()) {
         // Actualizamos la variable de sesión para que el cambio de nombre se refleje arriba a la derecha al instante
         $_SESSION['nombre'] = $nombre;
-        
+
         // Redirigimos de vuelta al perfil con un mensaje de éxito
         header("Location: ../modulos/perfil.php?msg=actualizado");
         exit();
     } else {
-        echo "Error actualizando el perfil: " . $conexion->error;
+        error_log("Error actualizando el perfil: " . $stmt->error);
+        echo "No se pudo actualizar el perfil. Intenta de nuevo.";
     }
 } else {
     header("Location: ../modulos/perfil.php");

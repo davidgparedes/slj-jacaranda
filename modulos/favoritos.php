@@ -1,5 +1,5 @@
 <?php 
-include '../includes/header.php'; 
+session_start();
 include '../config/conexion.php';
 
 if (!isset($_SESSION['id_usuario'])) {
@@ -7,7 +7,9 @@ if (!isset($_SESSION['id_usuario'])) {
     exit();
 }
 
-$id_usuario = $_SESSION['id_usuario'];
+include '../includes/header.php'; 
+
+$id_usuario = (int)$_SESSION['id_usuario'];
 $query = "SELECT l.* FROM libros l JOIN favoritos f ON l.id_libro = f.id_libro WHERE f.id_usuario = $id_usuario ORDER BY f.fecha_agregado DESC";
 $resultado = $conexion->query($query);
 ?>
@@ -33,7 +35,9 @@ $resultado = $conexion->query($query);
                             <?php 
                                 $portada = !empty($libro['imagen_portada']) ? $libro['imagen_portada'] : 'https://via.placeholder.com/300x450/e0e0e0/6f42c1?text=Sin+Portada'; 
                             ?>
-                            <img src="<?= htmlspecialchars($portada) ?>" class="card-img-top" alt="Portada de <?= htmlspecialchars($libro['titulo']) ?>" style="height: 350px; object-fit: cover; border-bottom: 1px solid #f0f0f0;">
+                            <a href="detalle_libro.php?id=<?= (int)$libro['id_libro'] ?>" title="Ver detalle de <?= htmlspecialchars($libro['titulo']) ?>">
+                                <img src="<?= htmlspecialchars($portada) ?>" class="card-img-top" alt="Portada de <?= htmlspecialchars($libro['titulo']) ?>" style="height: 350px; object-fit: cover; border-bottom: 1px solid #f0f0f0;">
+                            </a>
                         </div>
 
                         <div class="card-body d-flex flex-column text-center p-3">
