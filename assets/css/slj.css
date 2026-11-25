@@ -1,0 +1,570 @@
+/* ==========================================================================
+   Sistema de Lectura Jacaranda (SLJ) - Hoja de estilos compartida
+   Basada en DESIGN.md (violeta + obsidiana, botones pill, radio 20px)
+   ========================================================================== */
+
+:root {
+    /* Colores */
+    --violet: #998eff;
+    --violet-hover: #8a7ef7;
+    --violet-ink: #5b4bd6;      /* violeta oscuro solo para texto sobre fondo claro (contraste) */
+    --obsidian: #221d1d;
+    --inkwell: #0f0f10;
+    --iron: #636161;
+    --graphite: #858387;
+    --ash: #bcbbbb;
+    --bone: #f6f7f4;
+    --paper: #ffffff;
+    --lavender: #ece6ff;
+
+    /* Tipografía */
+    --font: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+    /* Formas */
+    --r-card: 20px;
+    --r-feature: 24px;
+    --r-badge: 8px;
+    --r-pill: 1584px;
+
+    /* Única sombra permitida: elementos flotantes */
+    --shadow-float: rgba(0, 0, 0, 0.05) 0px 6px 20px 0px, rgba(0, 0, 0, 0.06) 0px 0px 0px 1px;
+
+    /* Variables de Bootstrap para que los módulos aún sin rediseñar se integren */
+    --bs-body-font-family: var(--font);
+    --bs-body-color: var(--obsidian);
+    --bs-body-bg: #ffffff;
+    --bs-link-color-rgb: 91, 75, 214;
+    --bs-link-hover-color-rgb: 34, 29, 29;
+    --bs-card-border-radius: 20px;
+}
+
+/* ---------- Base ---------- */
+html { scroll-behavior: smooth; }
+
+body {
+    font-family: var(--font);
+    font-size: 16px;
+    line-height: 1.5;
+    letter-spacing: -0.01em;
+    color: var(--obsidian);
+    background: var(--paper);
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6 {
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    color: var(--obsidian);
+}
+
+.text-muted, .text-secondary { color: var(--iron) !important; }
+
+:focus-visible {
+    outline: 2px solid var(--violet-ink);
+    outline-offset: 2px;
+}
+
+@media (min-width: 1200px) {
+    .container { max-width: 1200px; }
+}
+
+/* ---------- Navegación ---------- */
+.slj-nav-wrap {
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+    background: rgba(255, 255, 255, 0.88);
+    -webkit-backdrop-filter: saturate(180%) blur(14px);
+    backdrop-filter: saturate(180%) blur(14px);
+    border-bottom: 1px solid rgba(34, 29, 29, 0.07);
+}
+
+.slj-nav { padding: 12px 0; }
+
+.slj-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 18px;
+    font-weight: 500;
+    letter-spacing: -0.4px;
+    color: var(--obsidian);
+    text-decoration: none;
+}
+.slj-brand:hover { color: var(--obsidian); }
+
+.slj-brand-mark {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: var(--obsidian);
+    color: var(--violet);
+    display: grid;
+    place-items: center;
+    font-size: 16px;
+}
+
+.slj-nav .navbar-toggler {
+    border: 1px solid var(--ash);
+    border-radius: 8px;
+    padding: 6px 10px;
+}
+.slj-nav .navbar-toggler:focus { box-shadow: none; }
+
+.slj-nav .nav-link {
+    color: var(--obsidian);
+    font-size: 14px;
+    font-weight: 450;
+    padding: 8px 12px !important;
+    border-radius: 8px;
+}
+.slj-nav .nav-link:hover,
+.slj-nav .nav-link.active {
+    color: var(--obsidian);
+    background: var(--bone);
+}
+
+.slj-cart-count {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 1px 7px;
+    border-radius: var(--r-pill);
+    background: var(--violet);
+    color: var(--inkwell);
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.slj-user {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.slj-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--violet);
+    color: var(--inkwell);
+    display: inline-grid;
+    place-items: center;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.dropdown-menu {
+    border: 0;
+    border-radius: var(--r-card);
+    padding: 8px;
+    box-shadow: var(--shadow-float);
+}
+.dropdown-item {
+    border-radius: 8px;
+    font-size: 14px;
+    padding: 8px 12px;
+    color: var(--obsidian);
+}
+.dropdown-item:hover { background: var(--bone); color: var(--obsidian); }
+.dropdown-item:active { background: var(--obsidian); color: #fff; }
+.dropdown-header { color: var(--iron); font-size: 12px; }
+.dropdown-divider { border-color: rgba(34, 29, 29, 0.08); }
+
+/* ---------- Botones pill ---------- */
+.slj-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 24px;
+    border: 1px solid transparent;
+    border-radius: var(--r-pill);
+    font-family: var(--font);
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+}
+.slj-btn-sm { padding: 9px 16px; font-size: 14px; }
+.slj-btn-block { width: 100%; }
+
+/* Primario (violeta): texto oscuro para mantener contraste legible */
+.slj-btn-violet { background: var(--violet); color: var(--inkwell); }
+.slj-btn-violet:hover { background: var(--violet-hover); color: var(--inkwell); }
+
+/* Oscuro (acción principal sobre fondo claro) */
+.slj-btn-dark { background: var(--inkwell); color: #fff; }
+.slj-btn-dark:hover { background: #000; color: #fff; }
+
+/* Claro (acción principal sobre fondo oscuro) */
+.slj-btn-light { background: #fff; color: var(--obsidian); }
+.slj-btn-light:hover { background: var(--bone); color: var(--obsidian); }
+
+/* Fantasma sobre fondo claro */
+.slj-btn-ghost { background: transparent; color: var(--obsidian); border-color: var(--obsidian); }
+.slj-btn-ghost:hover { background: var(--obsidian); color: #fff; }
+
+/* Fantasma sobre fondo oscuro */
+.slj-btn-ghost-light { background: transparent; color: #fff; border-color: #fff; }
+.slj-btn-ghost-light:hover { background: #fff; color: var(--obsidian); }
+
+.slj-btn[aria-disabled="true"] {
+    background: #e9e9e4;
+    color: var(--graphite);
+    pointer-events: none;
+}
+
+/* ---------- Insignia de sección ---------- */
+.slj-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: var(--r-badge);
+    background: var(--bone);
+    color: var(--obsidian);
+    font-size: 14px;
+    font-weight: 450;
+}
+.slj-badge i { color: var(--violet-ink); font-size: 16px; }
+
+/* ---------- Tipografía de marketing ---------- */
+.slj-display {
+    font-size: clamp(44px, 7.2vw, 72px);
+    line-height: 1;
+    letter-spacing: -0.05em;
+    font-weight: 500;
+    margin: 24px 0;
+}
+.slj-title {
+    font-size: clamp(32px, 4.5vw, 40px);
+    line-height: 1.05;
+    letter-spacing: -0.031em;
+    font-weight: 500;
+    margin: 0;
+}
+.slj-sub { font-size: 18px; color: var(--iron); margin: 12px 0 0; }
+.slj-lead { font-size: 18px; color: var(--iron); max-width: 520px; }
+
+/* ---------- Hero (portada) ---------- */
+.slj-hero {
+    background: linear-gradient(180deg, #ffffff 0%, var(--lavender) 100%);
+    padding: 72px 0 0;
+    overflow: hidden;
+}
+.slj-hero-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 48px;
+    align-items: center;
+}
+.slj-hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+
+.slj-fan {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    aspect-ratio: 1 / 1;
+    margin: 0 auto;
+}
+.slj-fan-item {
+    position: absolute;
+    width: 48%;
+    aspect-ratio: 2 / 3;
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--obsidian);
+    box-shadow: var(--shadow-float);
+    display: block;
+}
+.slj-fan-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.slj-fan-item:nth-child(1) { left: 0; top: 14%; transform: rotate(-7deg); }
+.slj-fan-item:nth-child(2) { left: 26%; top: 0; z-index: 2; }
+.slj-fan-item:nth-child(3) { right: 0; top: 16%; transform: rotate(7deg); }
+
+.slj-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    margin-top: 64px;
+    padding: 32px 0 40px;
+    border-top: 1px solid rgba(34, 29, 29, 0.1);
+}
+.slj-stat-num { font-size: 40px; line-height: 1.05; font-weight: 500; letter-spacing: -1.24px; }
+.slj-stat-label { font-size: 14px; color: var(--iron); margin-top: 4px; }
+
+/* ---------- Secciones ---------- */
+.slj-section { padding: 96px 0; }
+.slj-section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 24px;
+    margin-bottom: 48px;
+}
+
+.slj-band-dark { background: var(--inkwell); color: #fff; padding: 96px 0; }
+.slj-band-dark .slj-title { color: #fff; }
+.slj-band-dark .slj-sub { color: var(--ash); }
+
+.slj-feature {
+    background: var(--obsidian);
+    border-radius: var(--r-card);
+    padding: 24px;
+    height: 100%;
+}
+.slj-feature-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    color: var(--violet);
+    font-size: 14px;
+    font-weight: 500;
+}
+.slj-feature h3 { color: #fff; font-size: 20px; line-height: 1.2; letter-spacing: -0.4px; margin-bottom: 8px; }
+.slj-feature p { color: var(--ash); font-size: 14px; margin: 0; }
+
+/* ---------- Encabezado de página interior ---------- */
+.slj-page-head {
+    background: linear-gradient(180deg, #ffffff 0%, var(--lavender) 100%);
+    padding: 56px 0 32px;
+}
+
+.slj-search { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 32px; }
+.slj-search-field { position: relative; flex: 1 1 320px; }
+.slj-search-field i {
+    position: absolute;
+    left: 18px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--graphite);
+    pointer-events: none;
+}
+.slj-search-field .form-control { padding-left: 48px; height: 52px; }
+
+.slj-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.slj-chip {
+    padding: 8px 14px;
+    border-radius: 8px;
+    background: #fff;
+    border: 1px solid rgba(34, 29, 29, 0.12);
+    color: var(--obsidian);
+    font-size: 14px;
+    font-weight: 450;
+    text-decoration: none;
+}
+.slj-chip:hover { border-color: var(--obsidian); color: var(--obsidian); }
+.slj-chip.active { background: var(--obsidian); border-color: var(--obsidian); color: #fff; }
+
+/* ---------- Tarjeta de libro ---------- */
+.slj-libro {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 12px;
+    background: var(--bone);
+    border-radius: var(--r-card);
+}
+.slj-libro-cover {
+    position: relative;
+    aspect-ratio: 2 / 3;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #e9e9e4;
+}
+.slj-libro-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.slj-cover-vacia {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 16px;
+    text-align: center;
+    background: linear-gradient(160deg, #2b2525, var(--obsidian));
+    color: var(--violet);
+    font-size: 36px;
+}
+.slj-cover-vacia span {
+    font-size: 13px;
+    line-height: 1.3;
+    color: var(--ash);
+    letter-spacing: 0;
+}
+
+.slj-libro-tags { position: absolute; top: 10px; left: 10px; display: flex; gap: 4px; z-index: 2; }
+.slj-tag {
+    background: var(--obsidian);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 8px;
+    border-radius: 8px;
+}
+
+.slj-fav {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 2;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #fff;
+    color: var(--obsidian);
+    display: grid;
+    place-items: center;
+    text-decoration: none;
+    box-shadow: var(--shadow-float);
+}
+.slj-fav:hover { color: var(--violet-ink); }
+.slj-fav.activo { color: var(--violet-ink); }
+
+.slj-libro-body { display: flex; flex-direction: column; flex: 1; padding: 16px 8px 8px; }
+.slj-libro-genero { font-size: 13px; font-weight: 500; letter-spacing: 0.01em; color: var(--violet-ink); }
+.slj-libro-titulo {
+    margin: 4px 0;
+    font-size: 18px;
+    line-height: 1.2;
+    letter-spacing: -0.4px;
+    font-weight: 500;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.slj-libro-titulo a { color: var(--obsidian); text-decoration: none; }
+.slj-libro-titulo a:hover { color: var(--obsidian); }
+.slj-libro-autor { font-size: 14px; color: var(--iron); }
+
+.slj-stock {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--iron);
+}
+.slj-stock::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--violet);
+}
+.slj-stock.bajo { color: var(--obsidian); font-weight: 500; }
+.slj-stock.bajo::before { background: var(--obsidian); }
+.slj-stock.agotado::before { background: var(--ash); }
+
+.slj-libro-compra { margin-top: auto; padding-top: 16px; }
+.slj-precio { font-size: 24px; font-weight: 500; letter-spacing: -0.6px; margin-bottom: 12px; }
+.slj-libro-acciones { display: grid; gap: 8px; }
+.slj-libro .slj-btn { position: relative; z-index: 2; }
+
+/* ---------- Estado vacío ---------- */
+.slj-vacio { text-align: center; padding: 96px 16px; }
+.slj-vacio-icono {
+    width: 72px;
+    height: 72px;
+    margin: 0 auto 24px;
+    border-radius: 50%;
+    background: var(--bone);
+    color: var(--violet-ink);
+    display: grid;
+    place-items: center;
+    font-size: 28px;
+}
+
+/* ---------- Pie de página ---------- */
+.slj-footer { background: var(--bone); padding: 64px 0 32px; }
+.slj-footer-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr;
+    gap: 48px;
+}
+.slj-footer h6 { font-size: 14px; color: var(--iron); margin-bottom: 16px; }
+.slj-footer ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.slj-footer a { color: var(--obsidian); text-decoration: none; font-size: 14px; }
+.slj-footer a:hover { color: var(--violet-ink); }
+.slj-footer-bottom {
+    margin-top: 48px;
+    padding-top: 24px;
+    border-top: 1px solid rgba(34, 29, 29, 0.1);
+    font-size: 13px;
+    color: var(--iron);
+}
+
+/* Contenedor de páginas que aún usan el layout anterior */
+.slj-pagina { min-height: 60vh; padding-bottom: 48px; }
+
+/* ==========================================================================
+   Compatibilidad: módulos que todavía usan clases Bootstrap / estilos viejos
+   ========================================================================== */
+.bg-purple { background: var(--obsidian) !important; color: #fff !important; }
+.text-purple { color: var(--obsidian) !important; }
+.border-purple { border-color: var(--ash) !important; }
+
+.card {
+    border: 1px solid rgba(34, 29, 29, 0.08) !important;
+    border-radius: var(--r-card);
+    box-shadow: none;
+}
+.shadow, .shadow-sm, .shadow-lg { box-shadow: none !important; }
+
+.btn { border-radius: var(--r-pill); font-weight: 500; }
+.btn-primary {
+    background: var(--violet);
+    border-color: var(--violet);
+    color: var(--inkwell);
+}
+.btn-primary:hover, .btn-primary:focus, .btn-primary:active {
+    background: var(--violet-hover);
+    border-color: var(--violet-hover);
+    color: var(--inkwell);
+}
+
+.form-control, .form-select {
+    border: 1px solid var(--ash);
+    border-radius: var(--r-card);
+    padding: 12px 16px;
+    font-size: 14px;
+    color: var(--obsidian);
+    background-color: #fff;
+}
+.form-control::placeholder { color: var(--graphite); }
+.form-control:focus, .form-select:focus {
+    border-color: var(--violet);
+    box-shadow: 0 0 0 1px var(--violet);
+}
+.form-control-sm, .form-select-sm { border-radius: 12px; padding: 6px 12px; }
+
+.alert { border: 0; border-radius: var(--r-card); }
+.badge { border-radius: var(--r-badge); font-weight: 500; }
+.badge.rounded-pill { border-radius: var(--r-pill); }
+.table { --bs-table-hover-bg: var(--bone); }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 991px) {
+    .slj-hero { padding-top: 48px; }
+    .slj-hero-grid { grid-template-columns: 1fr; gap: 32px; }
+    .slj-section, .slj-band-dark { padding: 64px 0; }
+    .slj-footer-grid { grid-template-columns: 1fr; gap: 32px; }
+}
+@media (max-width: 575px) {
+    .slj-stats { grid-template-columns: 1fr; gap: 16px; }
+    .slj-hero-actions .slj-btn { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .slj-btn { transition: none; }
+}
