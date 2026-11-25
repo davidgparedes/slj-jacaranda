@@ -1,22 +1,33 @@
 <?php
+$layout_completo = true;
 include '../includes/header.php';
 include '../config/conexion.php';
 
 $carrito = $_SESSION['carrito'] ?? [];
 $total_general = 0;
+$total_articulos = !empty($carrito) ? array_sum(array_column($carrito, 'cantidad')) : 0;
 ?>
 
-<div class="container mt-4 mb-5">
-    <h2 class="mb-4" style="color: #6f42c1;"><i class="bi bi-cart3"></i> Mi Carrito de Compras</h2>
+<section class="slj-page-head">
+    <div class="container">
+        <h1 class="slj-title"><i class="bi bi-cart3"></i> Mi Carrito de Compras</h1>
+        <?php if (!empty($carrito)): ?>
+            <p class="slj-sub"><?= (int)$total_articulos ?> <?= $total_articulos == 1 ? 'artículo' : 'artículos' ?> listos para pagar.</p>
+        <?php endif; ?>
+    </div>
+</section>
+
+<section class="pt-5 pb-5 mb-4">
+    <div class="container">
 
     <?php if (!empty($carrito)): ?>
-        <div class="row">
+        <div class="row g-4">
             <!-- Tabla de Productos -->
-            <div class="col-lg-8 mb-4">
-                <div class="card shadow-sm border-0">
-                    <div class="card-body p-0 table-responsive">
-                        <table class="table table-hover align-middle mb-0">
-                            <thead class="table-light">
+            <div class="col-lg-8">
+                <div class="slj-cart-card">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead>
                                 <tr>
                                     <th>Libro</th>
                                     <th>Precio</th>
@@ -26,34 +37,40 @@ $total_general = 0;
                                 </tr>
                             </thead>
                             <tbody>
-                                <?php foreach ($carrito as $id_libro => $item): 
+                                <?php foreach ($carrito as $id_libro => $item):
                                     $subtotal = $item['precio'] * $item['cantidad'];
                                     $total_general += $subtotal;
-                                    $portada = !empty($item['imagen_portada']) ? $item['imagen_portada'] : 'https://via.placeholder.com/150x220/e0e0e0/6f42c1?text=Sin+Portada';
+                                    $portada = !empty($item['imagen_portada']) ? $item['imagen_portada'] : '';
                                 ?>
                                     <tr>
                                         <td>
-                                            <div class="d-flex align-items-center">
-                                                <img src="<?= htmlspecialchars($portada) ?>" alt="Portada" class="rounded me-3 shadow-sm" style="width: 50px; height: 70px; object-fit: cover;">
+                                            <div class="d-flex align-items-center gap-3">
+                                                <div class="slj-cart-thumb">
+                                                    <?php if ($portada !== ''): ?>
+                                                        <img src="<?= htmlspecialchars($portada) ?>" alt="Portada">
+                                                    <?php else: ?>
+                                                        <i class="bi bi-book"></i>
+                                                    <?php endif; ?>
+                                                </div>
                                                 <div>
-                                                    <h6 class="mb-0 fw-bold text-dark"><?= htmlspecialchars($item['titulo']) ?></h6>
-                                                    <small class="text-muted"><?= htmlspecialchars($item['autor'] ?? 'Autor no disponible') ?></small>
+                                                    <h6 class="slj-cart-titulo"><?= htmlspecialchars($item['titulo']) ?></h6>
+                                                    <small class="slj-cart-autor"><?= htmlspecialchars($item['autor'] ?? 'Autor no disponible') ?></small>
                                                 </div>
                                             </div>
                                         </td>
-                                        <td class="fw-bold">$<?= number_format($item['precio'], 2) ?></td>
+                                        <td class="fw-medium">$<?= number_format($item['precio'], 2) ?></td>
                                         <td>
                                             <!-- Formulario con cambio automático al modificar el número -->
                                             <form action="../acciones/procesar_compra.php" method="POST" class="d-flex align-items-center">
                                                 <input type="hidden" name="accion" value="actualizar">
                                                 <input type="hidden" name="id_libro" value="<?= htmlspecialchars($id_libro) ?>">
-                                                <input type="number" name="cantidad" value="<?= htmlspecialchars($item['cantidad']) ?>" min="1" max="<?= htmlspecialchars($item['existencias'] ?? 99) ?>" class="form-control form-control-sm text-center fw-bold me-1" style="width: 65px; border-color: #6f42c1;" onchange="this.form.submit()">
+                                                <input type="number" name="cantidad" value="<?= htmlspecialchars($item['cantidad']) ?>" min="1" max="<?= htmlspecialchars($item['existencias'] ?? 99) ?>" class="form-control form-control-sm slj-qty" aria-label="Cantidad" onchange="this.form.submit()">
                                             </form>
                                         </td>
-                                        <td class="fw-bold text-success">$<?= number_format($subtotal, 2) ?></td>
+                                        <td class="fw-medium">$<?= number_format($subtotal, 2) ?></td>
                                         <td class="text-center">
-                                            <a href="../acciones/procesar_compra.php?accion=eliminar&id=<?= htmlspecialchars($id_libro) ?>" class="btn btn-sm btn-outline-danger border-0" title="Eliminar del carrito">
-                                                <i class="bi bi-trash fs-5"></i>
+                                            <a href="../acciones/procesar_compra.php?accion=eliminar&amp;id=<?= htmlspecialchars($id_libro) ?>" class="slj-icon-btn" title="Eliminar del carrito" aria-label="Eliminar del carrito">
+                                                <i class="bi bi-trash"></i>
                                             </a>
                                         </td>
                                     </tr>
@@ -63,11 +80,11 @@ $total_general = 0;
                     </div>
                 </div>
 
-                <div class="d-flex justify-content-between align-items-center mt-3">
-                    <a href="catalogo.php" class="btn btn-outline-secondary fw-bold">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+                    <a href="catalogo.php" class="slj-btn slj-btn-ghost slj-btn-sm">
                         <i class="bi bi-arrow-left"></i> Seguir Comprando
                     </a>
-                    <a href="../acciones/procesar_compra.php?accion=vaciar" class="btn btn-outline-danger btn-sm" onclick="return confirm('¿Deseas vaciar todo tu carrito?');">
+                    <a href="../acciones/procesar_compra.php?accion=vaciar" class="slj-btn slj-btn-ghost slj-btn-sm" onclick="return confirm('¿Deseas vaciar todo tu carrito?');">
                         <i class="bi bi-trash"></i> Vaciar Carrito
                     </a>
                 </div>
@@ -75,37 +92,35 @@ $total_general = 0;
 
             <!-- Resumen del Pedido -->
             <div class="col-lg-4">
-                <div class="card shadow-sm border-0">
-                    <div class="card-header bg-dark text-white fw-bold">
-                        Resumen del Pedido
+                <div class="slj-resumen">
+                    <h2>Resumen del Pedido</h2>
+                    <div class="slj-resumen-fila">
+                        <span>Total de Artículos:</span>
+                        <strong><?= (int)$total_articulos ?></strong>
                     </div>
-                    <div class="card-body p-4">
-                        <div class="d-flex justify-content-between mb-2">
-                            <span class="text-muted">Total de Artículos:</span>
-                            <span class="fw-bold"><?= array_sum(array_column($carrito, 'cantidad')) ?></span>
-                        </div>
-                        <hr>
-                        <div class="d-flex justify-content-between mb-4">
-                            <span class="fs-5 fw-bold">Total a Pagar:</span>
-                            <span class="fs-4 fw-bold text-success">$<?= number_format($total_general, 2) ?> MXN</span>
-                        </div>
-                        <a href="checkout.php" class="btn text-white w-100 btn-lg fw-bold shadow-sm" style="background-color: #6f42c1;">
-                            <i class="bi bi-credit-card"></i> Proceder al Pago
-                        </a>
+                    <hr>
+                    <div class="slj-resumen-fila mb-4">
+                        <span>Total a Pagar:</span>
                     </div>
+                    <div class="slj-resumen-total mb-4">$<?= number_format($total_general, 2) ?> <span style="font-size:14px;color:var(--ash);letter-spacing:0;">MXN</span></div>
+                    <a href="checkout.php" class="slj-btn slj-btn-violet slj-btn-block">
+                        <i class="bi bi-credit-card"></i> Proceder al Pago
+                    </a>
                 </div>
             </div>
         </div>
     <?php else: ?>
-        <div class="alert alert-info text-center py-5 rounded border-0 shadow-sm">
-            <i class="bi bi-cart-x fs-1 d-block mb-3 text-secondary"></i>
-            <h4 class="fw-bold">Tu carrito está vacío</h4>
+        <div class="slj-vacio">
+            <div class="slj-vacio-icono"><i class="bi bi-cart-x"></i></div>
+            <h3>Tu carrito está vacío</h3>
             <p class="text-muted">Aún no has agregado ningún libro a tu compra.</p>
-            <a href="catalogo.php" class="btn text-white fw-bold px-4 mt-2" style="background-color: #6f42c1;">
+            <a href="catalogo.php" class="slj-btn slj-btn-violet mt-2">
                 <i class="bi bi-book"></i> Explorar Catálogo
             </a>
         </div>
     <?php endif; ?>
-</div>
+
+    </div>
+</section>
 
 <?php include '../includes/footer.php'; ?>
