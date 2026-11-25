@@ -20,9 +20,11 @@ if (!function_exists('slj_e')) {
  * @param array  $favoritos        IDs de libros favoritos del usuario actual
  * @param string $origen           Valor de "origen" para toggle_favorito.php
  * @param bool   $mostrar_favorito Si es false no se dibuja el corazón
+ * @param string $texto_carrito    Texto del botón de carrito
+ * @param string $texto_detalle    Texto del botón que lleva a la ficha del libro
  */
 if (!function_exists('slj_tarjeta_libro')) {
-    function slj_tarjeta_libro(array $libro, array $favoritos = [], string $origen = 'catalogo', bool $mostrar_favorito = true) {
+    function slj_tarjeta_libro(array $libro, array $favoritos = [], string $origen = 'catalogo', bool $mostrar_favorito = true, string $texto_carrito = 'Agregar al Carrito', string $texto_detalle = 'Ver Detalle') {
         $id        = (int)$libro['id_libro'];
         $stock     = (int)($libro['existencias'] ?? 0);
         $formato   = strtolower((string)($libro['formato'] ?? ''));
@@ -84,11 +86,11 @@ if (!function_exists('slj_tarjeta_libro')) {
                     <div class="slj-precio">$<?= number_format((float)$libro['precio'], 2) ?></div>
                     <div class="slj-libro-acciones">
                         <a href="<?= $url_libro ?>" class="slj-btn slj-btn-ghost slj-btn-sm slj-btn-block">
-                            <i class="bi bi-eye"></i> Ver Detalle
+                            <i class="bi bi-eye"></i> <?= slj_e($texto_detalle) ?>
                         </a>
                         <?php if ($stock > 0): ?>
                             <a href="<?= $url_carro ?>" class="slj-btn slj-btn-violet slj-btn-sm slj-btn-block">
-                                <i class="bi bi-cart-plus"></i> Agregar al Carrito
+                                <i class="bi bi-cart-plus"></i> <?= slj_e($texto_carrito) ?>
                             </a>
                         <?php else: ?>
                             <span class="slj-btn slj-btn-sm slj-btn-block" aria-disabled="true">

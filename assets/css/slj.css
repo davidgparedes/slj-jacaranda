@@ -640,6 +640,112 @@ h1, h2, h3, h4, h5, h6 {
 .slj-resumen hr { border-color: rgba(255, 255, 255, 0.14); opacity: 1; margin: 20px 0; }
 .slj-resumen-total { font-size: 32px; line-height: 1.1; letter-spacing: -0.96px; font-weight: 500; color: #fff; }
 
+/* ---------- Detalle del libro ---------- */
+.slj-detalle-cover { background: var(--bone); border-radius: var(--r-feature); padding: 16px; }
+.slj-detalle-cover img,
+.slj-detalle-cover .slj-cover-vacia {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    border-radius: 14px;
+    object-fit: cover;
+    display: block;
+}
+.slj-detalle-genero { font-size: 14px; font-weight: 500; color: var(--violet-ink); margin-bottom: 8px; }
+.slj-detalle-titulo { font-size: clamp(32px, 4.5vw, 40px); line-height: 1.05; letter-spacing: -1.24px; font-weight: 500; margin: 0 0 8px; }
+.slj-detalle-autor { font-size: 18px; color: var(--iron); margin: 0; }
+.slj-meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0; }
+.slj-pill-info {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: var(--r-badge);
+    background: var(--bone);
+    color: var(--obsidian);
+    font-size: 14px;
+    font-weight: 450;
+}
+.slj-pill-info i { color: var(--violet-ink); }
+.slj-sinopsis { color: var(--iron); font-size: 16px; line-height: 1.6; max-width: 62ch; }
+.slj-detalle-precio { font-size: 40px; line-height: 1.05; letter-spacing: -1.24px; font-weight: 500; margin: 32px 0 4px; }
+.slj-detalle-acciones { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+
+/* ---------- Reseñas ---------- */
+.slj-form-card { background: var(--bone); border-radius: var(--r-card); padding: 24px; margin-bottom: 32px; }
+.slj-aviso {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 24px;
+    margin-bottom: 32px;
+    background: var(--bone);
+    border-radius: var(--r-card);
+    font-size: 14px;
+}
+.slj-aviso i { color: var(--violet-ink); font-size: 18px; }
+.slj-aviso a { color: var(--violet-ink); font-weight: 500; }
+.slj-resena { background: var(--bone); border-radius: var(--r-card); padding: 20px 24px; margin-bottom: 12px; }
+.slj-resena-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+.slj-resena-autor { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+.slj-estrellas { color: var(--violet-ink); letter-spacing: 2px; white-space: nowrap; }
+.slj-resena p { color: var(--iron); margin: 0 0 8px; }
+.slj-resena small { color: var(--graphite); font-size: 13px; }
+.slj-resena-vacia { text-align: center; padding: 40px 16px; color: var(--iron); background: var(--bone); border-radius: var(--r-card); }
+
+/* ---------- Checkout ---------- */
+.slj-checkout-card {
+    background: #fff;
+    border: 1px solid rgba(34, 29, 29, 0.08);
+    border-radius: var(--r-card);
+    padding: 32px;
+}
+.slj-paso-titulo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 20px;
+    letter-spacing: -0.4px;
+    margin-bottom: 20px;
+}
+.slj-paso-titulo i { color: var(--violet-ink); }
+.slj-checkout-card .form-label { font-size: 14px; font-weight: 500; margin-bottom: 8px; }
+.slj-sticky { position: sticky; top: 96px; }
+@media (max-width: 991px) { .slj-sticky { position: static; } }
+
+/* ---------- Estados (préstamos y avisos) ---------- */
+.slj-estado {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: var(--r-badge);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.4;
+}
+.slj-estado.normal { background: #fff; color: var(--obsidian); border: 1px solid rgba(34, 29, 29, 0.12); }
+.slj-estado.proximo { background: var(--violet); color: var(--inkwell); }
+.slj-estado.vencido { background: var(--obsidian); color: #fff; }
+.slj-multa { display: inline-block; margin-top: 4px; font-size: 13px; font-weight: 500; color: var(--obsidian); }
+
+/* ---------- Avisos ---------- */
+.slj-noti { background: var(--bone); border-radius: var(--r-card); padding: 20px 24px; height: 100%; }
+.slj-noti-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+.slj-noti-fecha { font-size: 13px; color: var(--graphite); white-space: nowrap; }
+.slj-noti h3 { font-size: 18px; letter-spacing: -0.4px; margin: 0 0 6px; }
+.slj-noti p { color: var(--iron); margin: 0; font-size: 15px; }
+.slj-noti p strong { color: var(--obsidian); font-weight: 500; }
+.slj-noti.vencido { background: var(--obsidian); }
+.slj-noti.vencido p { color: var(--ash); }
+.slj-noti.vencido p strong, .slj-noti.vencido .slj-noti-fecha { color: #fff; }
+.slj-noti.vencido .slj-estado.vencido { background: #fff; color: var(--obsidian); }
+.slj-noti.proximo { box-shadow: inset 0 0 0 2px var(--violet); }
+.slj-subtitulo { display: flex; align-items: center; gap: 10px; font-size: 20px; letter-spacing: -0.4px; margin: 0 0 20px; }
+.slj-subtitulo i { color: var(--violet-ink); }
+
+/* Alertas informativas sin salirse de la paleta */
+.alert-info, .alert-light { background: var(--bone); color: var(--obsidian); }
+
 /* ---------- Responsive ---------- */
 @media (max-width: 991px) {
     .slj-hero { padding-top: 48px; }
