@@ -14,6 +14,28 @@ if (!function_exists('slj_e')) {
 }
 
 /**
+ * Protege una página de administración.
+ * Llamar ANTES de incluir header.php (inicia la sesión y redirige si hace falta).
+ * - Sin sesión: manda a login.
+ * - Con sesión pero sin rol admin: manda al catálogo.
+ */
+if (!function_exists('slj_requiere_admin')) {
+    function slj_requiere_admin() {
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+        if (!isset($_SESSION['id_usuario'])) {
+            header('Location: ' . BASE_URL . '/modulos/login.php');
+            exit();
+        }
+        if (($_SESSION['rol'] ?? '') != 'admin') {
+            header('Location: ' . BASE_URL . '/modulos/catalogo.php');
+            exit();
+        }
+    }
+}
+
+/**
  * Imprime la tarjeta de un libro.
  *
  * @param array  $libro            Fila de la tabla libros

@@ -2,6 +2,9 @@
 session_start();
 include '../config/conexion.php';
 
+// Misma zona horaria que las pantallas de Préstamos y Avisos, para que las fechas coincidan
+date_default_timezone_set('America/Mexico_City');
+
 // Solo usuarios con sesión pueden operar préstamos
 if (!isset($_SESSION['id_usuario'])) {
     header("Location: ../modulos/login.php");

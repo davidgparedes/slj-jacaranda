@@ -33,10 +33,11 @@ if ($check->num_rows > 0) {
 }
 $check->close();
 
-// Insertar el nuevo usuario con rol de cliente (consulta preparada)
+// Insertar el nuevo usuario con rol de cliente; la contraseña se guarda con hash
 $rol = 'cliente';
+$password_hash = password_hash($password, PASSWORD_DEFAULT);
 $stmt = $conexion->prepare("INSERT INTO usuarios (nombre, correo, password, rol) VALUES (?, ?, ?, ?)");
-$stmt->bind_param("ssss", $nombre, $correo, $password, $rol);
+$stmt->bind_param("ssss", $nombre, $correo, $password_hash, $rol);
 
 if ($stmt->execute()) {
     // Auto-iniciar sesión después de registrarse

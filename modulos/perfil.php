@@ -16,11 +16,12 @@ $layout_completo = true;
 include '../includes/header.php';
 
 $id_usuario = (int)$_SESSION['id_usuario'];
-$resultado = $conexion->query("SELECT nombre, correo, password FROM usuarios WHERE id_usuario = $id_usuario");
+// Ya no se consulta la contraseña: nunca debe viajar al navegador
+$resultado = $conexion->query("SELECT nombre, correo FROM usuarios WHERE id_usuario = $id_usuario");
 $datos_usuario = $resultado ? $resultado->fetch_assoc() : null;
 
 if (!$datos_usuario) {
-    $datos_usuario = ['nombre' => '', 'correo' => '', 'password' => ''];
+    $datos_usuario = ['nombre' => '', 'correo' => ''];
 }
 ?>
 
@@ -39,6 +40,9 @@ if (!$datos_usuario) {
             <?php if (isset($_GET['error']) && $_GET['error'] == 'password'): ?>
                 <div class="alert alert-danger"><i class="bi bi-exclamation-octagon"></i> La contraseña debe tener al menos 8 caracteres.</div>
             <?php endif; ?>
+            <?php if (isset($_GET['error']) && $_GET['error'] == 'datos'): ?>
+                <div class="alert alert-danger"><i class="bi bi-exclamation-octagon"></i> El nombre no puede quedar vacío.</div>
+            <?php endif; ?>
 
             <form action="../acciones/actualizar_perfil.php" method="POST">
                 <div class="mb-3">
@@ -51,7 +55,7 @@ if (!$datos_usuario) {
                 </div>
                 <div class="mb-4">
                     <label class="form-label" for="password">Contraseña</label>
-                    <input type="password" id="password" name="password" class="form-control" value="<?= htmlspecialchars($datos_usuario['password'], ENT_QUOTES, 'UTF-8') ?>" minlength="8" required>
+                    <input type="password" id="password" name="password" class="form-control" placeholder="Déjala vacía para conservar la actual" minlength="8" autocomplete="new-password">
                     <div class="form-text">Puedes escribir una nueva contraseña si deseas cambiarla (mínimo 8 caracteres).</div>
                 </div>
                 <button type="submit" class="slj-btn slj-btn-dark slj-btn-block"><i class="bi bi-save"></i> Guardar Cambios</button>

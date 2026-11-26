@@ -9,30 +9,86 @@ if (!isset($_SESSION['id_usuario']) || empty($_SESSION['carrito'])) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $id_usuario = $_SESSION['id_usuario'];
-    $total = floatval($_POST['total']);
-    
-    // Recibir los datos de envío
-    $direccion = $conexion->real_escape_string($_POST['direccion']);
-    $codigo_postal = $conexion->real_escape_string($_POST['codigo_postal']);
+    $id_usuario = (int)$_SESSION['id_usuario'];
 
-    // 1. Registrar la transacción global en 'compras'
-    $conexion->query("INSERT INTO compras (id_usuario, total, estado) VALUES ($id_usuario, $total, 'Completado')");
-    $id_compra = $conexion->insert_id; // Obtenemos el folio generado
+    // Recibir los datos de envío y validarlos en el servidor
+    $direccion = trim($_POST['direccion'] ?? '');
+    $codigo_postal = trim($_POST['codigo_postal'] ?? '');
+    if ($direccion === '' || !preg_match('/^\d{5}$/', $codigo_postal)) {
+        header("Location: ../modulos/checkout.php");
+        exit();
+    }
 
-    // 2. Registrar los datos de entrega en 'envios'
-    $conexion->query("INSERT INTO envios (id_compra, direccion, codigo_postal) VALUES ($id_compra, '$direccion', '$codigo_postal')");
+    // Todo el cobro va en una transacción: o se registra completo o no se registra nada
+    $conexion->begin_transaction();
+    try {
+        // 0. Calcular el total con los precios y existencias REALES de la base de datos
+        //    (ya no se confía en el "total" que manda el navegador)
+        $sel = $conexion->prepare("SELECT precio, existencias FROM libros WHERE id_libro = ? FOR UPDATE");
+        $total = 0;
+        $lineas = [];
+        foreach ($_SESSION['carrito'] as $id_libro => $item) {
+            $id_libro = (int)$id_libro;
+            $cantidad = (int)$item['cantidad'];
+            if ($cantidad <= 0) {
+                continue;
+            }
+            $sel->bind_param("i", $id_libro);
+            $sel->execute();
+            $sel->store_result();
+            $sel->bind_result($precio_bd, $existencias_bd);
+            if (!$sel->fetch()) {
+                throw new RuntimeException('stock'); // el libro ya no existe
+            }
+            $sel->free_result();
+            if ($cantidad > (int)$existencias_bd) {
+                throw new RuntimeException('stock'); // no alcanzan las existencias
+            }
+            $total += $precio_bd * $cantidad;
+            $lineas[] = [$id_libro, $cantidad];
+        }
+        if (empty($lineas)) {
+            throw new RuntimeException('stock');
+        }
+        $total = round($total, 2);
 
-    // 3. LA MAGIA: Descontar existencias libro por libro
-    foreach ($_SESSION['carrito'] as $id_libro => $item) {
-        $cantidad = intval($item['cantidad']);
-        
-        // Restar del inventario
-        $conexion->query("UPDATE libros SET existencias = existencias - $cantidad WHERE id_libro = $id_libro");
-        
-        // Registrar en el historial de movimientos (Req 15)
+        // 1. Registrar la transacción global en 'compras'
+        $ins = $conexion->prepare("INSERT INTO compras (id_usuario, total, estado) VALUES (?, ?, 'Completado')");
+        $ins->bind_param("id", $id_usuario, $total);
+        $ins->execute();
+        $id_compra = $conexion->insert_id; // Obtenemos el folio generado
+
+        // 2. Registrar los datos de entrega en 'envios'
+        $env = $conexion->prepare("INSERT INTO envios (id_compra, direccion, codigo_postal) VALUES (?, ?, ?)");
+        $env->bind_param("iss", $id_compra, $direccion, $codigo_postal);
+        $env->execute();
+
+        // 3. Descontar existencias libro por libro
+        $upd = $conexion->prepare("UPDATE libros SET existencias = existencias - ? WHERE id_libro = ?");
+        $mov = $conexion->prepare("INSERT INTO movimientos_inventario (id_libro, tipo, cantidad, motivo) VALUES (?, 'Salida', ?, ?)");
         $motivo = "Venta en línea - Folio #" . $id_compra;
-        $conexion->query("INSERT INTO movimientos_inventario (id_libro, tipo, cantidad, motivo) VALUES ($id_libro, 'Salida', $cantidad, '$motivo')");
+        foreach ($lineas as $linea) {
+            list($id_libro, $cantidad) = $linea;
+
+            // Restar del inventario
+            $upd->bind_param("ii", $cantidad, $id_libro);
+            $upd->execute();
+
+            // Registrar en el historial de movimientos (Req 15)
+            $mov->bind_param("iis", $id_libro, $cantidad, $motivo);
+            $mov->execute();
+        }
+
+        $conexion->commit();
+    } catch (RuntimeException $e) {
+        $conexion->rollback();
+        header("Location: ../modulos/carrito.php?error=stock");
+        exit();
+    } catch (Throwable $e) {
+        $conexion->rollback();
+        error_log("Error al procesar el pago: " . $e->getMessage());
+        header("Location: ../modulos/carrito.php?error=pago");
+        exit();
     }
 
     // 4. Vaciar el carrito virtual

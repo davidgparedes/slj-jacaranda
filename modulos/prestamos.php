@@ -73,6 +73,15 @@ $prestamos = $conexion->query($sql_prestamos);
         <?php if (isset($_GET['msg']) && $_GET['msg'] == 'devueltook'): ?>
             <div class="alert alert-info alert-dismissible fade show"><i class="bi bi-arrow-return-left"></i> Libro devuelto al inventario exitosamente. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
         <?php endif; ?>
+        <?php if (isset($_GET['msg']) && $_GET['msg'] == 'sinstock'): ?>
+            <div class="alert alert-danger alert-dismissible fade show"><i class="bi bi-exclamation-octagon"></i> Ese libro ya no tiene existencias disponibles. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+        <?php endif; ?>
+        <?php if (isset($_GET['msg']) && $_GET['msg'] == 'datosinvalidos'): ?>
+            <div class="alert alert-danger alert-dismissible fade show"><i class="bi bi-exclamation-octagon"></i> Revisa los datos del préstamo: elige usuario, libro y una fecha límite válida. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+        <?php endif; ?>
+        <?php if (isset($_GET['msg']) && $_GET['msg'] == 'errorprestamo'): ?>
+            <div class="alert alert-danger alert-dismissible fade show"><i class="bi bi-exclamation-octagon"></i> No se pudo completar la operación. Intenta de nuevo. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+        <?php endif; ?>
 
         <div class="row g-4">
             <!-- Formulario de Nuevo Préstamo -->

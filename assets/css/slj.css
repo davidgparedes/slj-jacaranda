@@ -627,6 +627,8 @@ h1, h2, h3, h4, h5, h6 {
     font-size: 18px;
 }
 .slj-icon-btn:hover { background: var(--bone); color: var(--obsidian); }
+button.slj-icon-btn { border: 0; background: transparent; cursor: pointer; padding: 0; }
+button.slj-icon-btn:hover { background: var(--bone); }
 
 .slj-resumen {
     background: var(--obsidian);

@@ -20,6 +20,13 @@ $total_articulos = !empty($carrito) ? array_sum(array_column($carrito, 'cantidad
 <section class="pt-5 pb-5 mb-4">
     <div class="container">
 
+    <?php if (isset($_GET['error']) && $_GET['error'] == 'stock'): ?>
+        <div class="alert alert-danger"><i class="bi bi-exclamation-octagon"></i> Algunos libros ya no tienen existencias suficientes. Ajusta las cantidades e intenta de nuevo.</div>
+    <?php endif; ?>
+    <?php if (isset($_GET['error']) && $_GET['error'] == 'pago'): ?>
+        <div class="alert alert-danger"><i class="bi bi-exclamation-octagon"></i> No se pudo procesar el pago. Intenta de nuevo.</div>
+    <?php endif; ?>
+
     <?php if (!empty($carrito)): ?>
         <div class="row g-4">
             <!-- Tabla de Productos -->

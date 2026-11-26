@@ -1,5 +1,10 @@
 <?php
+require_once '../includes/componentes.php';
+slj_requiere_admin();
+
 include '../config/conexion.php';
+
+$layout_completo = true;
 include '../includes/header.php';
 
 // Lógica para el buscador en el panel de administrador
@@ -15,130 +20,163 @@ if ($buscar_admin != '') {
 } else {
     $resultado = $conexion->query("SELECT * FROM libros ORDER BY id_libro DESC");
 }
+
+// Cifras rápidas del inventario
+$stats = ['titulos' => 0, 'ejemplares' => 0, 'bajos' => 0];
+if ($r = $conexion->query("SELECT COUNT(*) AS titulos, COALESCE(SUM(existencias), 0) AS ejemplares, COALESCE(SUM(existencias <= 5), 0) AS bajos FROM libros")) {
+    $stats = $r->fetch_assoc();
+}
 ?>
 
-<div class="container mt-4 mb-5">
-    <h2 class="mb-4" style="color: #6f42c1;"><i class="bi bi-speedometer2"></i> Panel de Administración - Inventario</h2>
+<section class="slj-page-head">
+    <div class="container">
+        <h1 class="slj-title"><i class="bi bi-speedometer2"></i> Panel de Administración - Inventario</h1>
+        <p class="slj-sub">Registra libros, controla existencias y entra a usuarios y envíos.</p>
 
-    <?php if(isset($_GET['msg']) && $_GET['msg'] == 'ok'): ?>
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            <i class="bi bi-check-circle"></i> Libro guardado correctamente en el catálogo.
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        <div class="d-flex flex-wrap gap-2 mt-4">
+            <a href="admin_usuarios.php" class="slj-btn slj-btn-ghost slj-btn-sm"><i class="bi bi-people"></i> Gestión de Usuarios</a>
+            <a href="admin_envios.php" class="slj-btn slj-btn-ghost slj-btn-sm"><i class="bi bi-truck"></i> Gestión de Envíos</a>
         </div>
-    <?php endif; ?>
 
-    <div class="row">
-        <!-- Formulario para agregar libros -->
-        <div class="col-md-4 mb-4">
-            <div class="card shadow-sm">
-                <div class="card-header text-white fw-bold" style="background-color: #6f42c1;">
-                    Registrar Nuevo Libro
-                </div>
-                <div class="card-body">
+        <div class="slj-stats" style="margin-top: 32px; padding-bottom: 8px;">
+            <div>
+                <div class="slj-stat-num"><?= (int)$stats['titulos'] ?></div>
+                <div class="slj-stat-label">Títulos registrados</div>
+            </div>
+            <div>
+                <div class="slj-stat-num"><?= (int)$stats['ejemplares'] ?></div>
+                <div class="slj-stat-label">Ejemplares en inventario</div>
+            </div>
+            <div>
+                <div class="slj-stat-num"><?= (int)$stats['bajos'] ?></div>
+                <div class="slj-stat-label">Títulos con 5 piezas o menos</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="pt-5 pb-5 mb-4">
+    <div class="container">
+
+        <?php if (isset($_GET['msg']) && $_GET['msg'] == 'ok'): ?>
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <i class="bi bi-check-circle"></i> Libro guardado correctamente en el catálogo.
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        <?php endif; ?>
+
+        <div class="row g-4">
+            <!-- Formulario para agregar libros -->
+            <div class="col-lg-4">
+                <h2 class="slj-subtitulo"><i class="bi bi-journal-plus"></i> Registrar Nuevo Libro</h2>
+                <div class="slj-form-card mb-0">
                     <form action="../acciones/guardar_libro.php" method="POST">
                         <div class="mb-3">
-                            <label class="form-label">ISBN</label>
-                            <input type="text" name="isbn" class="form-control" required>
+                            <label class="form-label fw-medium" for="isbn">ISBN</label>
+                            <input type="text" id="isbn" name="isbn" class="form-control" required>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">Título</label>
-                            <input type="text" name="titulo" class="form-control" required>
+                            <label class="form-label fw-medium" for="titulo">Título</label>
+                            <input type="text" id="titulo" name="titulo" class="form-control" required>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">Autor</label>
-                            <input type="text" name="autor" class="form-control" required>
+                            <label class="form-label fw-medium" for="autor">Autor</label>
+                            <input type="text" id="autor" name="autor" class="form-control" required>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">URL de la Portada</label>
-                            <input type="url" name="imagen_portada" class="form-control" placeholder="https://ejemplo.com/imagen.jpg">
+                            <label class="form-label fw-medium" for="imagen_portada">URL de la Portada</label>
+                            <input type="url" id="imagen_portada" name="imagen_portada" class="form-control" placeholder="https://ejemplo.com/imagen.jpg">
                         </div>
                         <div class="row mb-3">
                             <div class="col-6">
-                                <label class="form-label">Editorial</label>
-                                <input type="text" name="editorial" class="form-control">
+                                <label class="form-label fw-medium" for="editorial">Editorial</label>
+                                <input type="text" id="editorial" name="editorial" class="form-control">
                             </div>
                             <div class="col-6">
-                                <label class="form-label">Género</label>
-                                <input type="text" name="genero" class="form-control">
+                                <label class="form-label fw-medium" for="genero">Género</label>
+                                <input type="text" id="genero" name="genero" class="form-control">
                             </div>
                         </div>
                         <div class="row mb-4">
                             <div class="col-6">
-                                <label class="form-label">Precio ($)</label>
-                                <input type="number" step="0.01" name="precio" class="form-control" required>
+                                <label class="form-label fw-medium" for="precio">Precio ($)</label>
+                                <input type="number" step="0.01" id="precio" name="precio" class="form-control" required>
                             </div>
                             <div class="col-6">
-                                <label class="form-label">Existencias</label>
-                                <input type="number" name="existencias" class="form-control" required>
+                                <label class="form-label fw-medium" for="existencias">Existencias</label>
+                                <input type="number" id="existencias" name="existencias" class="form-control" required>
                             </div>
                         </div>
-                        <button type="submit" class="btn text-white w-100" style="background-color: #6f42c1;">
+                        <button type="submit" class="slj-btn slj-btn-dark slj-btn-block">
                             <i class="bi bi-save"></i> Guardar Libro
                         </button>
                     </form>
                 </div>
             </div>
-        </div>
 
-        <!-- Tabla de Inventario -->
-        <div class="col-md-8">
-            <div class="card shadow-sm border-0">
-                <div class="card-header bg-dark text-white fw-bold d-flex justify-content-between align-items-center">
-                    <span>Inventario Actual</span>
-                    
-                    <form action="panel_admin.php" method="GET" class="d-flex" style="width: 300px;">
-                        <input type="text" name="buscar_admin" class="form-control form-control-sm me-2" placeholder="Buscar ISBN, título o autor..." value="<?php echo htmlspecialchars($buscar_admin); ?>">
-                        <button type="submit" class="btn btn-sm btn-secondary" title="Buscar"><i class="bi bi-search"></i></button>
-                        <?php if($buscar_admin != ''): ?>
-                            <a href="panel_admin.php" class="btn btn-sm btn-outline-light ms-1" title="Limpiar búsqueda"><i class="bi bi-x-circle"></i></a>
+            <!-- Tabla de Inventario -->
+            <div class="col-lg-8">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                    <h2 class="slj-subtitulo mb-0"><i class="bi bi-box-seam"></i> Inventario Actual</h2>
+
+                    <form action="panel_admin.php" method="GET" class="d-flex gap-2" style="min-width: 280px;" role="search">
+                        <input type="text" name="buscar_admin" class="form-control form-control-sm" placeholder="Buscar ISBN, título o autor..." value="<?= htmlspecialchars($buscar_admin) ?>" aria-label="Buscar en el inventario">
+                        <button type="submit" class="slj-btn slj-btn-dark slj-btn-sm" title="Buscar"><i class="bi bi-search"></i></button>
+                        <?php if ($buscar_admin != ''): ?>
+                            <a href="panel_admin.php" class="slj-btn slj-btn-ghost slj-btn-sm" title="Limpiar búsqueda"><i class="bi bi-x-circle"></i></a>
                         <?php endif; ?>
                     </form>
                 </div>
-                
-                <div class="card-body p-0 table-responsive">
-                    <table class="table table-striped table-hover align-middle mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th>ISBN</th>
-                                <th>Título</th>
-                                <th>Autor</th>
-                                <th>Precio</th>
-                                <th>Stock</th>
-                                <th>Acciones</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php if ($resultado->num_rows > 0): ?>
-                                <?php while($libro = $resultado->fetch_assoc()): ?>
-                                    <tr>
-                                        <td><?php echo htmlspecialchars($libro['isbn']); ?></td>
-                                        <td><?php echo htmlspecialchars($libro['titulo']); ?></td>
-                                        <td><?php echo htmlspecialchars($libro['autor']); ?></td>
-                                        <td>$<?php echo number_format($libro['precio'], 2); ?></td>
-                                        <td>
-                                            <span class="badge <?php echo ($libro['existencias'] <= 5) ? 'bg-danger' : 'bg-success'; ?>">
-                                                <?php echo $libro['existencias']; ?>
-                                            </span>
-                                        </td>
-                                        <td>
-                                            <a href="editar_libro.php?id=<?= $libro['id_libro'] ?>" class="btn btn-sm btn-warning mb-1" title="Editar">
-                                                <i class="bi bi-pencil-square"></i> Editar
-                                            </a>
-                                            <a href="../acciones/eliminar_libro.php?id=<?= $libro['id_libro'] ?>" class="btn btn-sm btn-danger mb-1" onclick="return confirm('¿Estás seguro de que deseas eliminar este libro del inventario?');" title="Eliminar">
-                                                <i class="bi bi-trash"></i> Eliminar
-                                            </a>
-                                        </td>
-                                    </tr>
-                                <?php endwhile; ?>
-                            <?php else: ?>
-                                <tr><td colspan="6" class="text-center py-4">No se encontraron libros en el inventario.</td></tr>
-                            <?php endif; ?>
-                        </tbody>
-                    </table>
+
+                <div class="slj-cart-card">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead>
+                                <tr>
+                                    <th class="px-3">ISBN</th>
+                                    <th>Título</th>
+                                    <th>Autor</th>
+                                    <th>Precio</th>
+                                    <th>Stock</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php if ($resultado && $resultado->num_rows > 0): ?>
+                                    <?php while ($libro = $resultado->fetch_assoc()): ?>
+                                        <tr>
+                                            <td class="px-3"><?= htmlspecialchars($libro['isbn']) ?></td>
+                                            <td class="fw-medium"><?= htmlspecialchars($libro['titulo']) ?></td>
+                                            <td class="text-muted"><?= htmlspecialchars($libro['autor']) ?></td>
+                                            <td>$<?= number_format($libro['precio'], 2) ?></td>
+                                            <td>
+                                                <span class="slj-estado <?= ($libro['existencias'] <= 5) ? 'vencido' : 'normal' ?>">
+                                                    <?= (int)$libro['existencias'] ?>
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <div class="d-flex flex-wrap gap-1">
+                                                    <a href="editar_libro.php?id=<?= (int)$libro['id_libro'] ?>" class="slj-btn slj-btn-ghost slj-btn-sm" title="Editar">
+                                                        <i class="bi bi-pencil-square"></i> Editar
+                                                    </a>
+                                                    <a href="../acciones/eliminar_libro.php?id=<?= (int)$libro['id_libro'] ?>" class="slj-btn slj-btn-ghost slj-btn-sm" onclick="return confirm('¿Estás seguro de que deseas eliminar este libro del inventario?');" title="Eliminar">
+                                                        <i class="bi bi-trash"></i> Eliminar
+                                                    </a>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    <?php endwhile; ?>
+                                <?php else: ?>
+                                    <tr><td colspan="6" class="text-center py-5 text-muted">No se encontraron libros en el inventario.</td></tr>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
+
     </div>
-</div>
+</section>
 
 <?php include '../includes/footer.php'; ?>
