@@ -107,16 +107,16 @@ if (!empty($err)) {
 // El total se recalcula con los precios de la base de datos; el POST no trae ningún total
 $conexion->begin_transaction();
 try {
-    $sel = $conexion->prepare("SELECT precio, existencias FROM libros WHERE id_libro = ? FOR UPDATE");
+    $sel = $conexion->prepare("SELECT titulo, precio, existencias FROM libros WHERE id_libro = ? FOR UPDATE");
     $total = 0; $lineas = [];
     foreach ($_SESSION['carrito'] as $id_libro => $item) {
         $id_libro = (int)$id_libro; $cantidad = (int)($item['cantidad'] ?? 0);
         if ($cantidad <= 0) { continue; }
-        $sel->bind_param("i", $id_libro); $sel->execute(); $sel->store_result(); $sel->bind_result($precio_bd, $existencias_bd);
+        $sel->bind_param("i", $id_libro); $sel->execute(); $sel->store_result(); $sel->bind_result($titulo_bd, $precio_bd, $existencias_bd);
         if (!$sel->fetch()) { throw new RuntimeException('stock'); }
         $sel->free_result();
         if ($cantidad > (int)$existencias_bd) { throw new RuntimeException('stock'); }
-        $total += $precio_bd * $cantidad; $lineas[] = [$id_libro, $cantidad];
+        $total += $precio_bd * $cantidad; $lineas[] = [$id_libro, $cantidad, $titulo_bd, $precio_bd];
     }
     if (empty($lineas)) { throw new RuntimeException('stock'); }
     $total = round($total, 2);
@@ -124,6 +124,16 @@ try {
     $ins->bind_param("id", $id_usuario, $total); $ins->execute(); $id_compra = $conexion->insert_id;
     $env = $conexion->prepare("INSERT INTO envios (id_compra, direccion, codigo_postal) VALUES (?, ?, ?)");
     $env->bind_param("iss", $id_compra, $direccion, $codigo_postal); $env->execute();
+    // Detalle de lo comprado (para el ticket). Si falla, la compra no se cancela: el ticket usa el inventario como respaldo.
+    try {
+        $det = $conexion->prepare("INSERT INTO detalle_compra (id_compra, id_libro, titulo, precio_unitario, cantidad, subtotal) VALUES (?, ?, ?, ?, ?, ?)");
+        if ($det) {
+            foreach ($lineas as $l) {
+                $d_libro = (int)$l[0]; $d_cant = (int)$l[1]; $d_tit = (string)$l[2]; $d_precio = (float)$l[3]; $d_sub = round($d_precio * $d_cant, 2);
+                $det->bind_param("iisdid", $id_compra, $d_libro, $d_tit, $d_precio, $d_cant, $d_sub); $det->execute();
+            }
+        }
+    } catch (Throwable $e) { error_log("No se pudo guardar el detalle de la compra: " . $e->getMessage()); }
     $upd = $conexion->prepare("UPDATE libros SET existencias = existencias - ? WHERE id_libro = ?");
     $mov = $conexion->prepare("INSERT INTO movimientos_inventario (id_libro, tipo, cantidad, motivo) VALUES (?, 'Salida', ?, ?)");
     $motivo = "Venta en línea - Folio #" . $id_compra;
@@ -139,5 +149,5 @@ try {
     $conexion->rollback(); error_log("Error al procesar el pago: " . $e->getMessage()); header("Location: ../modulos/carrito.php?error=pago"); exit();
 }
 unset($_SESSION['carrito'], $_SESSION['checkout_err'], $_SESSION['checkout_old']);
-header("Location: ../modulos/historial_compras.php?msg=compra_exitosa");
+header("Location: ../modulos/ticket.php?id=" . (int)$id_compra . "&nuevo=1");
 exit();
