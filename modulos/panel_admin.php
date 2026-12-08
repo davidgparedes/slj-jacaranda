@@ -44,6 +44,24 @@ $stats = ['titulos' => 0, 'ejemplares' => 0, 'bajos' => 0];
 if ($r = $conexion->query("SELECT COUNT(*) AS titulos, COALESCE(SUM(existencias), 0) AS ejemplares, COALESCE(SUM(existencias <= 5), 0) AS bajos FROM libros")) {
     $stats = $r->fetch_assoc();
 }
+
+// Solicitudes de devolución y garantía de los clientes
+$pendientes_gar = 0;
+if ($rp = $conexion->query("SELECT COUNT(*) FROM garantias WHERE estado = 'Pendiente'")) {
+    $pendientes_gar = (int)$rp->fetch_row()[0];
+}
+$sql_sol = "SELECT g.id_garantia, g.id_compra, g.motivo, g.estado, g.fecha, u.nombre, c.total, %s AS libros
+            FROM garantias g
+            JOIN usuarios u ON u.id_usuario = g.id_usuario
+            LEFT JOIN compras c ON c.id_compra = g.id_compra
+            ORDER BY (g.estado = 'Pendiente') DESC, g.fecha DESC";
+try {
+    // Con el detalle de libros de la compra (tabla detalle_compra)
+    $solicitudes = $conexion->query(sprintf($sql_sol, "(SELECT GROUP_CONCAT(CONCAT(d.cantidad, ' x ', d.titulo) SEPARATOR ', ') FROM detalle_compra d WHERE d.id_compra = g.id_compra)"));
+} catch (Throwable $e) {
+    // Si todavía no existe detalle_compra, la sección funciona sin la lista de libros
+    $solicitudes = $conexion->query(sprintf($sql_sol, "NULL"));
+}
 ?>
 <section class="slj-page-head">
     <div class="container">
@@ -52,6 +70,7 @@ if ($r = $conexion->query("SELECT COUNT(*) AS titulos, COALESCE(SUM(existencias)
         <div class="d-flex flex-wrap gap-2 mt-4">
             <a href="admin_usuarios.php" class="slj-btn slj-btn-ghost slj-btn-sm"><i class="bi bi-people"></i> Gestión de Usuarios</a>
             <a href="admin_envios.php" class="slj-btn slj-btn-ghost slj-btn-sm"><i class="bi bi-truck"></i> Gestión de Envíos</a>
+            <a href="#solicitudes-devolucion" class="slj-btn slj-btn-ghost slj-btn-sm"><i class="bi bi-arrow-return-left"></i> Devoluciones y Garantías<?php if ($pendientes_gar > 0): ?> <span class="badge bg-danger"><?= $pendientes_gar ?></span><?php endif; ?></a>
         </div>
         <div class="slj-stats" style="margin-top: 32px; padding-bottom: 8px;">
             <div><div class="slj-stat-num"><?= (int)$stats['titulos'] ?></div><div class="slj-stat-label">Títulos registrados</div></div>
@@ -64,6 +83,15 @@ if ($r = $conexion->query("SELECT COUNT(*) AS titulos, COALESCE(SUM(existencias)
     <div class="container">
         <?php if (isset($_GET['msg']) && $_GET['msg'] == 'ok'): ?>
             <div class="alert alert-success alert-dismissible fade show" role="alert"><i class="bi bi-check-circle"></i> Libro guardado correctamente en el catálogo.<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
+        <?php endif; ?>
+        <?php if (isset($_GET['msg_gar'])): ?>
+            <?php if ($_GET['msg_gar'] === 'aprobada'): ?>
+                <div class="alert alert-success alert-dismissible fade show" role="alert"><i class="bi bi-check-circle"></i> Solicitud aprobada. Recuerda hacer la devolución al cliente.<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
+            <?php elseif ($_GET['msg_gar'] === 'rechazada'): ?>
+                <div class="alert alert-secondary alert-dismissible fade show" role="alert"><i class="bi bi-x-circle"></i> Solicitud rechazada.<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
+            <?php else: ?>
+                <div class="alert alert-danger alert-dismissible fade show" role="alert"><i class="bi bi-exclamation-triangle"></i> No se pudo actualizar la solicitud (puede que ya estuviera resuelta).<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
+            <?php endif; ?>
         <?php endif; ?>
         <?php if (!empty($errores_libro)): ?>
             <div class="alert alert-danger alert-dismissible fade show" role="alert"><strong><i class="bi bi-exclamation-octagon"></i> No se guardó el libro. Corrige lo siguiente:</strong><ul class="mb-0 mt-2"><?php foreach ($errores_libro as $err): ?><li><?= htmlspecialchars((string)$err, ENT_QUOTES, 'UTF-8') ?></li><?php endforeach; ?></ul><button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
@@ -143,6 +171,47 @@ if ($r = $conexion->query("SELECT COUNT(*) AS titulos, COALESCE(SUM(existencias)
                 <?php endif; ?>
                 </tbody></table></div></div>
             </div>
+        </div>
+
+        <div id="solicitudes-devolucion" class="mt-5 pt-4 border-top">
+            <div class="mb-3">
+                <h2 class="slj-subtitulo mb-1"><i class="bi bi-arrow-return-left"></i> Solicitudes de Devolución y Garantía</h2>
+                <p class="text-muted small mb-0">Aquí llegan las solicitudes de los clientes. Apruébalas o recházalas; si apruebas, devuelves el dinero o el libro al cliente. Pendientes: <strong><?= $pendientes_gar ?></strong></p>
+            </div>
+            <div class="slj-cart-card"><div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th class="px-3">Folio</th><th>Cliente</th><th>Compra</th><th>Libros de la compra</th><th>Motivo</th><th>Fecha</th><th>Estado / Acción</th></tr></thead><tbody>
+            <?php if ($solicitudes && $solicitudes->num_rows > 0): while ($s = $solicitudes->fetch_assoc()): ?>
+                <tr>
+                    <td class="px-3 fw-medium">GAR-<?= (int)$s['id_garantia'] ?></td>
+                    <td><?= htmlspecialchars((string)$s['nombre'], ENT_QUOTES, 'UTF-8') ?></td>
+                    <td>#<?= str_pad((string)$s['id_compra'], 5, '0', STR_PAD_LEFT) ?><br><small class="text-muted">Total: $<?= number_format((float)($s['total'] ?? 0), 2) ?></small></td>
+                    <td class="small"><?= $s['libros'] !== null && $s['libros'] !== '' ? htmlspecialchars((string)$s['libros'], ENT_QUOTES, 'UTF-8') : '<span class="text-muted">Sin detalle</span>' ?></td>
+                    <td class="small text-muted"><?= htmlspecialchars((string)$s['motivo'], ENT_QUOTES, 'UTF-8') ?></td>
+                    <td class="small"><?= $s['fecha'] ? date('d/m/Y H:i', strtotime($s['fecha'])) : '-' ?></td>
+                    <td>
+                        <?php if ($s['estado'] === 'Pendiente'): ?>
+                            <div class="d-flex flex-wrap gap-1">
+                                <form action="../acciones/resolver_garantia.php" method="POST" class="m-0" onsubmit="return confirm('¿Aprobar esta solicitud? Después deberás devolver al cliente.');">
+                                    <input type="hidden" name="id_garantia" value="<?= (int)$s['id_garantia'] ?>">
+                                    <input type="hidden" name="decision" value="Aprobada">
+                                    <button type="submit" class="slj-btn slj-btn-dark slj-btn-sm"><i class="bi bi-check-lg"></i> Aprobar</button>
+                                </form>
+                                <form action="../acciones/resolver_garantia.php" method="POST" class="m-0" onsubmit="return confirm('¿Rechazar esta solicitud?');">
+                                    <input type="hidden" name="id_garantia" value="<?= (int)$s['id_garantia'] ?>">
+                                    <input type="hidden" name="decision" value="Rechazada">
+                                    <button type="submit" class="slj-btn slj-btn-ghost slj-btn-sm"><i class="bi bi-x-lg"></i> Rechazar</button>
+                                </form>
+                            </div>
+                        <?php elseif ($s['estado'] === 'Aprobada'): ?>
+                            <span class="slj-estado proximo">Aprobada</span><br><small class="text-muted">Devolver al cliente</small>
+                        <?php else: ?>
+                            <span class="slj-estado vencido">Rechazada</span>
+                        <?php endif; ?>
+                    </td>
+                </tr>
+            <?php endwhile; else: ?>
+                <tr><td colspan="7" class="text-center py-5 text-muted">Aún no hay solicitudes de devolución o garantía.</td></tr>
+            <?php endif; ?>
+            </tbody></table></div></div>
         </div>
     </div>
 </section>
