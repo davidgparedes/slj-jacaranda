@@ -7,6 +7,21 @@ include '../config/conexion.php';
 $layout_completo = true;
 include '../includes/header.php';
 
+// Errores y datos escritos que dejó guardar_libro.php (se muestran una sola vez)
+$errores_libro = $_SESSION['libro_errores'] ?? [];
+$old = $_SESSION['libro_old'] ?? [];
+unset($_SESSION['libro_errores'], $_SESSION['libro_old']);
+
+function old_libro($campo, $old) {
+    return htmlspecialchars((string)($old[$campo] ?? ''), ENT_QUOTES, 'UTF-8');
+}
+
+// Patrones HTML (el servidor vuelve a validar en guardar_libro.php)
+// Solo letras (con acentos, ñ, ü) y espacios entre palabras
+$pat_letras = '[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+( [A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+)*';
+// Título: letras y números, con espacios entre palabras (permite títulos como 1984)
+$pat_titulo = '[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]+( [A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]+)*';
+
 // Lógica para el buscador en el panel de administrador
 $buscar_admin = isset($_GET['buscar_admin']) ? trim($_GET['buscar_admin']) : '';
 
@@ -65,6 +80,18 @@ if ($r = $conexion->query("SELECT COUNT(*) AS titulos, COALESCE(SUM(existencias)
             </div>
         <?php endif; ?>
 
+        <?php if (!empty($errores_libro)): ?>
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <strong><i class="bi bi-exclamation-octagon"></i> No se guardó el libro. Corrige lo siguiente:</strong>
+                <ul class="mb-0 mt-2">
+                    <?php foreach ($errores_libro as $err): ?>
+                        <li><?= htmlspecialchars($err, ENT_QUOTES, 'UTF-8') ?></li>
+                    <?php endforeach; ?>
+                </ul>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        <?php endif; ?>
+
         <div class="row g-4">
             <!-- Formulario para agregar libros -->
             <div class="col-lg-4">
@@ -73,38 +100,58 @@ if ($r = $conexion->query("SELECT COUNT(*) AS titulos, COALESCE(SUM(existencias)
                     <form action="../acciones/guardar_libro.php" method="POST">
                         <div class="mb-3">
                             <label class="form-label fw-medium" for="isbn">ISBN</label>
-                            <input type="text" id="isbn" name="isbn" class="form-control" required>
+                            <input type="text" id="isbn" name="isbn" class="form-control" required maxlength="20"
+                                   pattern="[A-Za-z0-9]+"
+                                   title="Solo letras y números, sin espacios ni guiones."
+                                   value="<?= old_libro('isbn', $old) ?>">
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-medium" for="titulo">Título</label>
-                            <input type="text" id="titulo" name="titulo" class="form-control" required>
+                            <input type="text" id="titulo" name="titulo" class="form-control" required maxlength="100"
+                                   pattern="<?= $pat_titulo ?>"
+                                   title="Solo letras, números y espacios."
+                                   value="<?= old_libro('titulo', $old) ?>">
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-medium" for="autor">Autor</label>
-                            <input type="text" id="autor" name="autor" class="form-control" required>
+                            <input type="text" id="autor" name="autor" class="form-control" required maxlength="100"
+                                   pattern="<?= $pat_letras ?>"
+                                   title="Solo letras y espacios."
+                                   value="<?= old_libro('autor', $old) ?>">
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-medium" for="imagen_portada">URL de la Portada</label>
-                            <input type="url" id="imagen_portada" name="imagen_portada" class="form-control" placeholder="https://ejemplo.com/imagen.jpg">
+                            <input type="url" id="imagen_portada" name="imagen_portada" class="form-control" placeholder="https://ejemplo.com/imagen.jpg"
+                                   value="<?= old_libro('imagen_portada', $old) ?>">
                         </div>
                         <div class="row mb-3">
                             <div class="col-6">
                                 <label class="form-label fw-medium" for="editorial">Editorial</label>
-                                <input type="text" id="editorial" name="editorial" class="form-control">
+                                <input type="text" id="editorial" name="editorial" class="form-control" maxlength="100"
+                                       pattern="<?= $pat_letras ?>"
+                                       title="Solo letras y espacios."
+                                       value="<?= old_libro('editorial', $old) ?>">
                             </div>
                             <div class="col-6">
                                 <label class="form-label fw-medium" for="genero">Género</label>
-                                <input type="text" id="genero" name="genero" class="form-control">
+                                <input type="text" id="genero" name="genero" class="form-control" maxlength="100"
+                                       pattern="<?= $pat_letras ?>"
+                                       title="Solo letras y espacios."
+                                       value="<?= old_libro('genero', $old) ?>">
                             </div>
                         </div>
                         <div class="row mb-4">
                             <div class="col-6">
                                 <label class="form-label fw-medium" for="precio">Precio ($)</label>
-                                <input type="number" step="0.01" id="precio" name="precio" class="form-control" required>
+                                <input type="number" step="0.01" min="0.01" max="999999.99" id="precio" name="precio" class="form-control" required
+                                       title="Debe ser un número positivo mayor a 0."
+                                       value="<?= old_libro('precio', $old) ?>">
                             </div>
                             <div class="col-6">
                                 <label class="form-label fw-medium" for="existencias">Existencias</label>
-                                <input type="number" id="existencias" name="existencias" class="form-control" required>
+                                <input type="number" step="1" min="0" max="100000" id="existencias" name="existencias" class="form-control" required
+                                       title="Debe ser un número entero positivo."
+                                       value="<?= old_libro('existencias', $old) ?>">
                             </div>
                         </div>
                         <button type="submit" class="slj-btn slj-btn-dark slj-btn-block">

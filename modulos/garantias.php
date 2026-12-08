@@ -15,26 +15,35 @@ $id_usuario = (int)$_SESSION['id_usuario'];
 // Procesar nueva solicitud (antes de imprimir HTML)
 $mensaje_ok = false;
 $mensaje_error = '';
+$motivo_old = '';
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $id_compra = intval($_POST['id_compra'] ?? 0);
     $motivo = trim($_POST['motivo'] ?? '');
+    $motivo_old = $motivo;
 
-    // La compra debe pertenecer al usuario que hace la solicitud
-    $chk = $conexion->prepare("SELECT id_compra FROM compras WHERE id_compra = ? AND id_usuario = ?");
-    $chk->bind_param("ii", $id_compra, $id_usuario);
-    $chk->execute();
-    $compra_valida = $chk->get_result()->num_rows > 0;
-
-    if ($compra_valida && $motivo !== '') {
-        $ins = $conexion->prepare("INSERT INTO garantias (id_compra, id_usuario, motivo) VALUES (?, ?, ?)");
-        $ins->bind_param("iis", $id_compra, $id_usuario, $motivo);
-        $mensaje_ok = $ins->execute();
-        if (!$mensaje_ok) {
-            error_log("Error registrando garantía: " . $ins->error);
-            $mensaje_error = 'No se pudo registrar la solicitud. Intenta de nuevo.';
-        }
+    // Motivo alfanumérico: letras, números y . , ; : - ; de 10 a 255 caracteres, con al menos una letra
+    if (!preg_match('/^(?=.*\p{L})[\p{L}\d .,;:\-\r\n]{10,255}$/u', $motivo)) {
+        $mensaje_error = 'El motivo no es válido. Usa solo letras, números y los signos . , ; : - (mínimo 10 y máximo 255 caracteres, con al menos una letra).';
     } else {
-        $mensaje_error = 'Selecciona una compra tuya e indica el motivo del defecto.';
+        // La compra debe pertenecer al usuario que hace la solicitud
+        $chk = $conexion->prepare("SELECT id_compra FROM compras WHERE id_compra = ? AND id_usuario = ?");
+        $chk->bind_param("ii", $id_compra, $id_usuario);
+        $chk->execute();
+        $compra_valida = $chk->get_result()->num_rows > 0;
+
+        if ($compra_valida) {
+            $ins = $conexion->prepare("INSERT INTO garantias (id_compra, id_usuario, motivo) VALUES (?, ?, ?)");
+            $ins->bind_param("iis", $id_compra, $id_usuario, $motivo);
+            $mensaje_ok = $ins->execute();
+            if ($mensaje_ok) {
+                $motivo_old = '';
+            } else {
+                error_log("Error registrando garantía: " . $ins->error);
+                $mensaje_error = 'No se pudo registrar la solicitud. Intenta de nuevo.';
+            }
+        } else {
+            $mensaje_error = 'Selecciona una compra tuya para la solicitud.';
+        }
     }
 }
 
@@ -61,7 +70,7 @@ $garantias = $conexion->query("SELECT * FROM garantias WHERE id_usuario = $id_us
             <div class='alert alert-success text-center'>Solicitud de garantía enviada correctamente. Folio generado.</div>
         <?php endif; ?>
         <?php if ($mensaje_error !== ''): ?>
-            <div class="alert alert-danger text-center"><?= htmlspecialchars($mensaje_error) ?></div>
+            <div class="alert alert-danger text-center"><i class="bi bi-exclamation-octagon"></i> <?= htmlspecialchars($mensaje_error) ?></div>
         <?php endif; ?>
 
         <div class="row g-4">
@@ -80,7 +89,8 @@ $garantias = $conexion->query("SELECT * FROM garantias WHERE id_usuario = $id_us
                         </div>
                         <div class="mb-4">
                             <label class="form-label fw-medium" for="motivo">Motivo del defecto</label>
-                            <textarea id="motivo" name="motivo" class="form-control" rows="3" placeholder="Ej. Páginas en blanco, pasta desprendida..." required></textarea>
+                            <textarea id="motivo" name="motivo" class="form-control" rows="3" maxlength="255" placeholder="Ej. Paginas en blanco, pasta desprendida" required><?= htmlspecialchars($motivo_old, ENT_QUOTES, 'UTF-8') ?></textarea>
+                            <div class="form-text">Solo letras, números y los signos . , ; : - (mínimo 10 caracteres).</div>
                         </div>
                         <button type="submit" class="slj-btn slj-btn-dark slj-btn-block"><i class="bi bi-send"></i> Enviar Solicitud</button>
                     </form>
@@ -138,5 +148,19 @@ $garantias = $conexion->query("SELECT * FROM garantias WHERE id_usuario = $id_us
 
     </div>
 </section>
+
+<!-- Validación del motivo en el navegador (el textarea no admite el atributo "pattern") -->
+<script>
+var motivo = document.getElementById('motivo');
+var patronMotivo = /^(?=.*[A-Za-zÁÉÍÓÚÜÑáéíóúüñ])[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 .,;:\-\r\n]{10,255}$/;
+function validarMotivo() {
+    var v = motivo.value.trim();
+    motivo.setCustomValidity(
+        patronMotivo.test(v) ? '' : 'Usa solo letras, números y los signos . , ; : - (mínimo 10 caracteres, con al menos una letra).'
+    );
+}
+motivo.addEventListener('input', validarMotivo);
+validarMotivo();
+</script>
 
 <?php include '../includes/footer.php'; ?>

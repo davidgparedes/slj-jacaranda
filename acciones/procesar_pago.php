@@ -14,8 +14,16 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     // Recibir los datos de envío y validarlos en el servidor
     $direccion = trim($_POST['direccion'] ?? '');
     $codigo_postal = trim($_POST['codigo_postal'] ?? '');
-    if ($direccion === '' || !preg_match('/^\d{5}$/', $codigo_postal)) {
-        header("Location: ../modulos/checkout.php");
+
+    // Dirección alfanumérica con formato válido: letras, números y . , # -
+    // (al menos una letra y un número; de 8 a 40 caracteres)
+    if (!preg_match('/^(?=.*\p{L})(?=.*\d)[\p{L}\d .,#\-]{8,40}$/u', $direccion)) {
+        header("Location: ../modulos/checkout.php?error=direccion");
+        exit();
+    }
+    // Código postal: exactamente 5 números
+    if (!preg_match('/^\d{5}$/', $codigo_postal)) {
+        header("Location: ../modulos/checkout.php?error=cp");
         exit();
     }
 

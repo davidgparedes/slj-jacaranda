@@ -41,13 +41,26 @@ foreach ($carrito as $item) {
             <!-- Formulario de Envío y Pago -->
             <div class="col-lg-8">
                 <div class="slj-checkout-card">
+
+                    <?php if (isset($_GET['error']) && $_GET['error'] == 'direccion'): ?>
+                        <div class="alert alert-danger"><i class="bi bi-exclamation-octagon"></i> La dirección no es válida. Usa solo letras, números y los signos . , # - ; debe incluir al menos una letra y un número (calle y número), de 8 a 40 caracteres.</div>
+                    <?php endif; ?>
+                    <?php if (isset($_GET['error']) && $_GET['error'] == 'cp'): ?>
+                        <div class="alert alert-danger"><i class="bi bi-exclamation-octagon"></i> El código postal debe contener exactamente 5 números.</div>
+                    <?php endif; ?>
+
                     <form action="../acciones/procesar_pago.php" method="POST">
                         <input type="hidden" name="total" value="<?= $total_pagar ?>">
 
                         <h2 class="slj-paso-titulo"><i class="bi bi-geo-alt"></i> 1. Datos de Envío</h2>
                         <div class="mb-3">
                             <label class="form-label" for="direccion">Dirección Completa (Calle, Número, Colonia)</label>
-                            <input type="text" id="direccion" name="direccion" class="form-control" required>
+                            <!-- Alfanumérica: letras, números y . , # - ; al menos una letra y un número; máximo 40 caracteres -->
+                            <input type="text" id="direccion" name="direccion" class="form-control" required minlength="8" maxlength="40"
+                                   pattern="(?=.*[A-Za-zÁÉÍÓÚÜÑáéíóúüñ])(?=.*[0-9])[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 .,#\-]{8,40}"
+                                   placeholder="Ej. Av. Reforma 123, Col. Centro"
+                                   title="Solo letras, números y los signos . , # - ; debe incluir calle y número (8 a 40 caracteres).">
+                            <div class="form-text">Máximo 40 caracteres. Ejemplo: Av. Reforma 123, Col. Centro</div>
                         </div>
                         <div class="mb-5">
                             <label class="form-label" for="codigo_postal">Código Postal</label>
