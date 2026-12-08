@@ -1,132 +1,169 @@
 <?php
 include '../config/conexion.php';
-
-// La sesión se inicia antes de validar, para poder redirigir sin imprimir HTML
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-// Evitar que entren si no hay sesión o si el carrito está vacío
-if (!isset($_SESSION['id_usuario'])) {
-    header("Location: login.php");
-    exit();
-}
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
+if (!isset($_SESSION['id_usuario'])) { header("Location: login.php"); exit(); }
 $carrito = isset($_SESSION['carrito']) ? $_SESSION['carrito'] : [];
-if (empty($carrito)) {
-    header("Location: catalogo.php");
-    exit();
-}
+if (empty($carrito)) { header("Location: catalogo.php"); exit(); }
+
+// Errores y valores del intento anterior (PRG). Nunca se conservan tarjeta ni CVV.
+$err = $_SESSION['checkout_err'] ?? [];
+$old = $_SESSION['checkout_old'] ?? [];
+unset($_SESSION['checkout_err'], $_SESSION['checkout_old']);
+
+function ck_old($campo, $old) { return htmlspecialchars((string)($old[$campo] ?? ''), ENT_QUOTES, 'UTF-8'); }
+function ck_cls($campo, $err) { return isset($err[$campo]) ? ' is-invalid' : ''; }
+function ck_msg($campo, $err) { return htmlspecialchars((string)($err[$campo] ?? ''), ENT_QUOTES, 'UTF-8'); }
 
 $layout_completo = true;
 include '../includes/header.php';
 
-// Calcular el total real a cobrar
+// Solo informativo: procesar_pago.php recalcula el total desde la base de datos
 $total_pagar = 0;
-foreach ($carrito as $item) {
-    $total_pagar += $item['precio'] * $item['cantidad'];
-}
+foreach ($carrito as $item) { $total_pagar += $item['precio'] * $item['cantidad']; }
 ?>
-
-<section class="slj-page-head">
-    <div class="container">
-        <h1 class="slj-title"><i class="bi bi-credit-card"></i> Finalizar Compra</h1>
-        <p class="slj-sub">Revisa tus datos de envío y confirma el pago.</p>
+<section class="slj-page-head"><div class="container"><h1 class="slj-title"><i class="bi bi-credit-card"></i> Finalizar Compra</h1><p class="slj-sub">Revisa tus datos de envío y confirma el pago.</p></div></section>
+<section class="pt-5 pb-5 mb-4"><div class="container"><div class="row g-4">
+<div class="col-lg-8"><div class="slj-checkout-card">
+<?php if (!empty($err)): ?>
+    <div class="alert alert-danger"><strong><i class="bi bi-exclamation-octagon"></i> No se procesó el pago. Corrige lo siguiente:</strong><ul class="mb-0 mt-2"><?php foreach ($err as $e): ?><li><?= htmlspecialchars((string)$e, ENT_QUOTES, 'UTF-8') ?></li><?php endforeach; ?></ul></div>
+<?php endif; ?>
+<form id="form-checkout" action="../acciones/procesar_pago.php" method="POST" novalidate autocomplete="off">
+<h2 class="slj-paso-titulo"><i class="bi bi-geo-alt"></i> 1. Datos de Envío</h2>
+<div class="mb-3">
+    <label class="form-label" for="direccion">Dirección Completa (Calle, Número, Colonia)</label>
+    <input type="text" id="direccion" name="direccion" class="form-control<?= ck_cls('direccion', $err) ?>" required minlength="8" maxlength="40" placeholder="Ej. Av. Reforma 123, Col. Centro" data-validar value="<?= ck_old('direccion', $old) ?>">
+    <div class="invalid-feedback"><?= ck_msg('direccion', $err) ?></div>
+    <div class="form-text">Mínimo 2 palabras (calle y colonia) y un número. Signos permitidos: . , # - / (8 a 40 caracteres).</div>
+</div>
+<div class="mb-5">
+    <label class="form-label" for="codigo_postal">Código Postal</label>
+    <input type="text" id="codigo_postal" name="codigo_postal" class="form-control<?= ck_cls('codigo_postal', $err) ?>" pattern="\d{5}" maxlength="5" inputmode="numeric" autocomplete="postal-code" placeholder="Ej. 73089" required data-validar value="<?= ck_old('codigo_postal', $old) ?>">
+    <div class="invalid-feedback"><?= ck_msg('codigo_postal', $err) ?></div>
+</div>
+<h2 class="slj-paso-titulo"><i class="bi bi-wallet2"></i> 2. Método de Pago</h2>
+<div class="row mb-3">
+    <div class="col-12 mb-3">
+        <label class="form-label" for="tarjeta">Número de Tarjeta</label>
+        <input type="text" id="tarjeta" name="tarjeta" class="form-control<?= ck_cls('tarjeta', $err) ?>" pattern="\d{16}" maxlength="16" minlength="16" inputmode="numeric" autocomplete="off" placeholder="16 dígitos, sin espacios" required data-validar>
+        <div class="invalid-feedback"><?= ck_msg('tarjeta', $err) ?></div>
     </div>
-</section>
-
-<section class="pt-5 pb-5 mb-4">
-    <div class="container">
-        <div class="row g-4">
-
-            <!-- Formulario de Envío y Pago -->
-            <div class="col-lg-8">
-                <div class="slj-checkout-card">
-
-                    <?php if (isset($_GET['error']) && $_GET['error'] == 'direccion'): ?>
-                        <div class="alert alert-danger"><i class="bi bi-exclamation-octagon"></i> La dirección no es válida. Usa solo letras, números y los signos . , # - ; debe incluir al menos una letra y un número (calle y número), de 8 a 40 caracteres.</div>
-                    <?php endif; ?>
-                    <?php if (isset($_GET['error']) && $_GET['error'] == 'cp'): ?>
-                        <div class="alert alert-danger"><i class="bi bi-exclamation-octagon"></i> El código postal debe contener exactamente 5 números.</div>
-                    <?php endif; ?>
-
-                    <form action="../acciones/procesar_pago.php" method="POST">
-                        <input type="hidden" name="total" value="<?= $total_pagar ?>">
-
-                        <h2 class="slj-paso-titulo"><i class="bi bi-geo-alt"></i> 1. Datos de Envío</h2>
-                        <div class="mb-3">
-                            <label class="form-label" for="direccion">Dirección Completa (Calle, Número, Colonia)</label>
-                            <!-- Alfanumérica: letras, números y . , # - ; al menos una letra y un número; máximo 40 caracteres -->
-                            <input type="text" id="direccion" name="direccion" class="form-control" required minlength="8" maxlength="40"
-                                   pattern="(?=.*[A-Za-zÁÉÍÓÚÜÑáéíóúüñ])(?=.*[0-9])[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 .,#\-]{8,40}"
-                                   placeholder="Ej. Av. Reforma 123, Col. Centro"
-                                   title="Solo letras, números y los signos . , # - ; debe incluir calle y número (8 a 40 caracteres).">
-                            <div class="form-text">Máximo 40 caracteres. Ejemplo: Av. Reforma 123, Col. Centro</div>
-                        </div>
-                        <div class="mb-5">
-                            <label class="form-label" for="codigo_postal">Código Postal</label>
-                            <!-- Solo permite 5 números -->
-                            <input type="text" id="codigo_postal" name="codigo_postal" class="form-control" pattern="\d{5}" maxlength="5" inputmode="numeric" oninput="this.value = this.value.replace(/[^0-9]/g, '')" placeholder="Ej. 73089" title="Debe contener exactamente 5 números" required>
-                        </div>
-
-                        <h2 class="slj-paso-titulo"><i class="bi bi-wallet2"></i> 2. Método de Pago</h2>
-                        <div class="row mb-3">
-                            <div class="col-12 mb-3">
-                                <label class="form-label" for="tarjeta">Número de Tarjeta</label>
-                                <!-- Solo permite 16 números -->
-                                <input type="text" id="tarjeta" class="form-control" pattern="\d{16}" maxlength="16" minlength="16" inputmode="numeric" autocomplete="off" oninput="this.value = this.value.replace(/[^0-9]/g, '')" placeholder="1234567890123456" title="Debe contener exactamente 16 números" required>
-                            </div>
-                            <div class="col-6">
-                                <label class="form-label" for="expiracion">Fecha de Expiración</label>
-                                <!-- Formato MM/AA automatizado -->
-                                <input type="text" id="expiracion" class="form-control" pattern="(0[1-9]|1[0-2])\/[0-9]{2}" maxlength="5" inputmode="numeric" autocomplete="off" oninput="formatearFecha(this)" placeholder="MM/AA" title="Formato MM/AA (Ej. 12/28)" required>
-                            </div>
-                            <div class="col-6">
-                                <label class="form-label" for="cvv">CVV</label>
-                                <!-- Solo permite 3 números -->
-                                <input type="password" id="cvv" class="form-control" pattern="\d{3}" maxlength="3" minlength="3" inputmode="numeric" autocomplete="off" oninput="this.value = this.value.replace(/[^0-9]/g, '')" placeholder="123" title="Debe contener 3 números" required>
-                            </div>
-                        </div>
-
-                        <button type="submit" class="slj-btn slj-btn-violet slj-btn-block mt-4">
-                            <i class="bi bi-lock-fill"></i> Pagar Seguro y Confirmar Pedido
-                        </button>
-                    </form>
-                </div>
-            </div>
-
-            <!-- Resumen de la compra -->
-            <div class="col-lg-4">
-                <div class="slj-resumen slj-sticky">
-                    <h2>Resumen</h2>
-                    <div class="slj-resumen-fila mb-2">
-                        <span>Subtotal</span>
-                        <strong>$<?= number_format($total_pagar, 2) ?></strong>
-                    </div>
-                    <div class="slj-resumen-fila">
-                        <span>Envío (Paquetexpress)</span>
-                        <strong>Gratis</strong>
-                    </div>
-                    <hr>
-                    <div class="slj-resumen-fila">
-                        <span>Total</span>
-                    </div>
-                    <div class="slj-resumen-total">$<?= number_format($total_pagar, 2) ?></div>
-                </div>
-            </div>
-
-        </div>
+    <div class="col-6">
+        <label class="form-label" for="expiracion">Fecha de Expiración</label>
+        <input type="text" id="expiracion" name="expiracion" class="form-control<?= ck_cls('expiracion', $err) ?>" maxlength="5" inputmode="numeric" autocomplete="off" placeholder="MM/AA" required data-validar value="<?= ck_old('expiracion', $old) ?>">
+        <div class="invalid-feedback"><?= ck_msg('expiracion', $err) ?></div>
     </div>
-</section>
-
-<!-- Script para darle formato a la fecha de expiración automáticamente -->
+    <div class="col-6">
+        <label class="form-label" for="cvv">CVV</label>
+        <input type="password" id="cvv" name="cvv" class="form-control<?= ck_cls('cvv', $err) ?>" pattern="\d{3,4}" maxlength="4" minlength="3" inputmode="numeric" autocomplete="off" placeholder="123" required data-validar>
+        <div class="invalid-feedback"><?= ck_msg('cvv', $err) ?></div>
+    </div>
+</div>
+<button type="submit" class="slj-btn slj-btn-violet slj-btn-block mt-4"><i class="bi bi-lock-fill"></i> Pagar Seguro y Confirmar Pedido</button>
+</form>
+</div></div>
+<div class="col-lg-4"><div class="slj-resumen slj-sticky"><h2>Resumen</h2><div class="slj-resumen-fila mb-2"><span>Subtotal</span><strong>$<?= number_format($total_pagar, 2) ?></strong></div><div class="slj-resumen-fila"><span>Envío (Paquetexpress)</span><strong>Gratis</strong></div><hr><div class="slj-resumen-fila"><span>Total</span></div><div class="slj-resumen-total">$<?= number_format($total_pagar, 2) ?></div></div></div>
+</div></div></section>
 <script>
-function formatearFecha(input) {
-    var val = input.value.replace(/[^0-9]/g, '');
-    if (val.length > 2) {
-        val = val.substring(0, 2) + '/' + val.substring(2, 4);
-    }
-    input.value = val;
-}
-</script>
+(function () {
+    var form = document.getElementById('form-checkout');
+    var campos = Array.prototype.slice.call(form.querySelectorAll('[data-validar]'));
 
+    function repetitivo(s) {
+        var t = s.replace(/\s+/g, '').toLowerCase();
+        if (t === '') return false;
+        if (/(.)\1{3,}/u.test(t)) return true;
+        var chars = Array.from(t);
+        return chars.length >= 6 && new Set(chars).size <= 2;
+    }
+    function tarjetaObvia(d) {
+        if (/^(\d)\1+$/.test(d) || /^(\d{1,8})\1+$/.test(d)) return true;
+        var asc = true, desc = true, i, dif;
+        for (i = 1; i < d.length; i++) {
+            dif = (parseInt(d[i], 10) - parseInt(d[i - 1], 10) + 10) % 10;
+            if (dif !== 1) asc = false;
+            if (dif !== 9) desc = false;
+        }
+        return asc || desc;
+    }
+
+    var reglas = {
+        direccion: function (v) {
+            v = v.trim().replace(/\s+/g, ' ');
+            if (v === '') return 'La dirección es obligatoria.';
+            if (v.length < 8 || v.length > 40) return 'La dirección debe tener entre 8 y 40 caracteres.';
+            if (!/^[\p{L}\d .,#\-\/]+$/u.test(v)) return 'Dirección no válida: solo letras, números y los signos . , # - /';
+            var palabras = v.match(/\p{L}{2,}/gu) || [];
+            if (palabras.length < 2) return 'Dirección no válida: no uses valores como 11111111; escribe calle y colonia (al menos 2 palabras de letras).';
+            if (!/\d/.test(v)) return 'Dirección no válida: incluye al menos un número (número exterior).';
+            if (palabras.some(function (p) { return repetitivo(p); })) return 'Dirección no válida: no uses letras repetidas como aaaa.';
+            if ((v.match(/\d+/g) || []).some(function (n) { return n.length >= 4 && /^(\d)\1+$/.test(n); })) return 'Dirección no válida: el número no puede ser una repetición como 1111.';
+            return '';
+        },
+        codigo_postal: function (v) {
+            v = v.trim();
+            if (v === '') return 'El código postal es obligatorio.';
+            if (!/^\d{5}$/.test(v) || /^(\d)\1{4}$/.test(v)) return 'El código postal debe tener exactamente 5 números válidos (ej. 73089).';
+            return '';
+        },
+        tarjeta: function (v) {
+            v = v.trim();
+            if (v === '') return 'El número de tarjeta es obligatorio.';
+            if (!/^\d{16}$/.test(v)) return 'El número de tarjeta debe tener exactamente 16 números.';
+            if (tarjetaObvia(v)) return 'Número de tarjeta no válido: no se aceptan secuencias repetidas u obvias.';
+            return '';
+        },
+        expiracion: function (v) {
+            v = v.trim();
+            if (v === '') return 'La fecha de expiración es obligatoria.';
+            var m = /^(0[1-9]|1[0-2])\/(\d{2})$/.exec(v);
+            if (!m) return 'Usa el formato MM/AA con un mes válido (01 a 12). Ej. 12/28.';
+            var hoy = new Date(), anio = 2000 + parseInt(m[2], 10), mes = parseInt(m[1], 10);
+            if (anio < hoy.getFullYear() || (anio === hoy.getFullYear() && mes < hoy.getMonth() + 1)) return 'La tarjeta está vencida: la fecha debe ser el mes actual o posterior.';
+            return '';
+        },
+        cvv: function (v) {
+            v = v.trim();
+            if (v === '') return 'El CVV es obligatorio: escribe los 3 o 4 números del reverso de tu tarjeta.';
+            if (!/^\d{3,4}$/.test(v)) return 'El CVV debe tener 3 o 4 números, sin letras ni símbolos.';
+            return '';
+        }
+    };
+
+    function validar(campo) {
+        var regla = reglas[campo.id];
+        var msg = regla ? regla(campo.value) : '';
+        campo.setCustomValidity(msg);
+        var fb = campo.parentNode.querySelector('.invalid-feedback');
+        campo.classList.remove('is-invalid', 'is-valid');
+        if (fb) fb.textContent = msg;
+        if (msg) { campo.classList.add('is-invalid'); }
+        else if (campo.value.trim() !== '') { campo.classList.add('is-valid'); }
+        return msg === '';
+    }
+
+    // Formato mientras se escribe
+    ['codigo_postal', 'tarjeta', 'cvv'].forEach(function (id) {
+        var c = document.getElementById(id);
+        c.addEventListener('input', function () { c.value = c.value.replace(/[^0-9]/g, ''); });
+    });
+    var exp = document.getElementById('expiracion');
+    exp.addEventListener('input', function () {
+        var val = exp.value.replace(/[^0-9]/g, '');
+        if (val.length > 2) val = val.substring(0, 2) + '/' + val.substring(2, 4);
+        exp.value = val;
+    });
+
+    campos.forEach(function (campo) {
+        campo.addEventListener('blur', function () { validar(campo); });
+        campo.addEventListener('change', function () { validar(campo); });
+        campo.addEventListener('input', function () { validar(campo); });
+    });
+
+    form.addEventListener('submit', function (e) {
+        var primero = null;
+        campos.forEach(function (c) { if (!validar(c) && !primero) primero = c; });
+        if (primero) { e.preventDefault(); primero.focus(); }
+    });
+})();
+</script>
 <?php include '../includes/footer.php'; ?>
