@@ -41,6 +41,25 @@ foreach ($carrito as $item) { $total_pagar += $item['precio'] * $item['cantidad'
     <div class="invalid-feedback"><?= ck_msg('codigo_postal', $err) ?></div>
 </div>
 <h2 class="slj-paso-titulo"><i class="bi bi-wallet2"></i> 2. Método de Pago</h2>
+<div class="alert alert-info" id="caja-tarjetas-prueba" role="note">
+    <strong><i class="bi bi-info-circle"></i> Modo de pruebas:</strong> no se realiza ningún cargo real. Usa una de estas tarjetas de prueba (la expiración puede ser cualquier mes actual o futuro, ej. 12/30).
+    <div class="table-responsive mt-2">
+        <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Tarjeta</th><th>Número</th><th>Expiración</th><th>CVV</th><th></th></tr></thead>
+            <tbody>
+                <tr>
+                    <td>Visa (prueba)</td><td><code>4111111111111111</code></td><td>Cualquier fecha futura</td><td><code>123</code></td>
+                    <td><button type="button" class="slj-btn slj-btn-ghost slj-btn-sm btn-tarjeta-prueba" data-numero="4111111111111111" data-cvv="123"><i class="bi bi-magic"></i> Usar</button></td>
+                </tr>
+                <tr>
+                    <td>Mastercard (prueba)</td><td><code>5555555555554444</code></td><td>Cualquier fecha futura</td><td><code>1234</code></td>
+                    <td><button type="button" class="slj-btn slj-btn-ghost slj-btn-sm btn-tarjeta-prueba" data-numero="5555555555554444" data-cvv="1234"><i class="bi bi-magic"></i> Usar</button></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="form-text mt-2">Para probar los errores: <code>1234567890123456</code> (secuencia obvia), <code>1111111111111111</code> (repetida), expiración <code>01/20</code> (vencida) o CVV vacío.</div>
+</div>
 <div class="row mb-3">
     <div class="col-12 mb-3">
         <label class="form-label" for="tarjeta">Número de Tarjeta</label>
@@ -140,6 +159,20 @@ foreach ($carrito as $item) { $total_pagar += $item['precio'] * $item['cantidad'
         else if (campo.value.trim() !== '') { campo.classList.add('is-valid'); }
         return msg === '';
     }
+
+    // Botones "Usar" de las tarjetas de prueba: llenan los 3 campos de pago con una expiración siempre vigente
+    Array.prototype.forEach.call(document.querySelectorAll('.btn-tarjeta-prueba'), function (btn) {
+        btn.addEventListener('click', function () {
+            var hoy = new Date();
+            var mm = ('0' + (hoy.getMonth() + 1)).slice(-2);
+            var aa = ('0' + ((hoy.getFullYear() + 3) % 100)).slice(-2);
+            document.getElementById('tarjeta').value = btn.dataset.numero;
+            document.getElementById('expiracion').value = mm + '/' + aa;
+            document.getElementById('cvv').value = btn.dataset.cvv;
+            ['tarjeta', 'expiracion', 'cvv'].forEach(function (id) { validar(document.getElementById(id)); });
+            document.getElementById('cvv').focus();
+        });
+    });
 
     // Formato mientras se escribe
     ['codigo_postal', 'tarjeta', 'cvv'].forEach(function (id) {
